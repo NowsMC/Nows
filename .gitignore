@@ -7,7 +7,6 @@ build/
 .idea/
 *.iml
 local.properties
-repos/NowsInstaller/vendor/
 .aider*
 .outsource/
 logs/

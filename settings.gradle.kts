@@ -1,9 +1,18 @@
 pluginManagement {
-    includeBuild("repos/NowsGradlePlugin")
+    val nowsMavenBaseUrl = providers.gradleProperty("nows_maven_base_url")
+        .orElse("https://files.nows.space/maven")
+        .get()
+    val nowsGradlePluginVersion = providers.gradleProperty("nows_gradle_plugin_version").get()
+
     repositories {
+        maven { url = uri(nowsMavenBaseUrl) }
         gradlePluginPortal()
         mavenCentral()
         maven("https://repo.spongepowered.org/repository/maven-public/")
+    }
+
+    plugins {
+        id("space.nows.gradle") version "${nowsGradlePluginVersion}"
     }
 }
 
@@ -29,10 +38,5 @@ include(
     "integrations:logging",
     "integrations:network",
     "integrations:mixin",
-    "runtime",
-    "repos:NowsRemapper",
-    "repos:NowsInstaller",
-    "repos:NowsGradlePlugin",
-    "repos:NowsApiMod",
-    "repos:NowsMCreatorGenerator"
+    "runtime"
 )

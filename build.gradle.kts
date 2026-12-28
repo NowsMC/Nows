@@ -27,7 +27,6 @@ val productionReflectionAllowlist = setOf(
     "integrations/geb/src/main/java/space/nows/integration/geb/GebIntegration.java",
     "integrations/mixin/src/main/java/space/nows/integration/mixin/NowsMixinBootstrap.java",
     "integrations/mixin/src/main/java/space/nows/integration/mixin/NowsMixinService.java",
-    "repos/NowsMCreatorGenerator/src/main/java/space/nows/mcreator/NowsMCreatorPlugin.java"
 )
 
 val productionReflectionAllowedSuffixes = listOf(
@@ -118,14 +117,8 @@ val nowsVersion = providers.gradleProperty("nows_version")
 val minecraftVersion = providers.gradleProperty("minecraft_version")
 val nowsReleaseBaseUrl = providers.gradleProperty("nows_release_base_url")
 val nowsMavenBaseUrl = providers.gradleProperty("nows_maven_base_url")
-val githubPackageUser = providers.gradleProperty("gpr.user")
-    .orElse(providers.environmentVariable("GITHUB_ACTOR"))
-val githubPackageToken = providers.gradleProperty("gpr.token")
-    .orElse(providers.gradleProperty("gpr.key"))
-    .orElse(providers.environmentVariable("GITHUB_TOKEN"))
 val publishLayoutDir = layout.projectDirectory.dir(".publishing")
 val publishingMavenDir = publishLayoutDir.dir("maven")
-val nowsWebDir = layout.projectDirectory.dir("repos/NowsWeb")
 val gpgSigningService = gradle.sharedServices.registerIfAbsent("gpgSigningService", GpgSigningService::class) {
     maxParallelUsages.set(1)
 }
@@ -218,9 +211,6 @@ allprojects {
     if (publicCoordinate != null) {
         group = publicCoordinate.groupId
         version = nowsVersion.get()
-    } else if (!path.startsWith(":repos:")) {
-        group = "space.nows.modded"
-        version = nowsVersion.get()
     }
 
     tasks.withType<Sign>().configureEach {
@@ -236,20 +226,17 @@ allprojects {
             url = uri("https://jitpack.io")
             content { includeGroup("com.github.kdl-org") }
         }
-        maven {
-            name = "KDL4JGitHubPackages"
-            url = uri("https://maven.pkg.github.com/kdl-org/kdl4j")
-            credentials {
-                username = githubPackageUser.orNull ?: "x-access-token"
-                password = githubPackageToken.orNull ?: ""
-            }
-            content { includeGroup("dev.kdl") }
-        }
     }
 }
 
 subprojects {
     val checkedProject = this
+
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("space.nows:nows-core")).using(project(":core"))
+        }
+    }
 
     plugins.withId("java") {
         if (path in mavenPublishedProjectPaths) {
@@ -368,25 +355,13 @@ fun commandOutput(vararg command: String): String? {
     }
 }
 
-val checkWorkspacePrerequisites by tasks.registering {
+val checkBuildPrerequisites by tasks.registering {
     group = "nows"
-    description = "Checks tools and submodules needed by a fresh Nows workspace."
+    description = "Checks the GPG key required for signed Maven publication."
 
     doLast {
-        val requiredPaths = listOf(
-            "repos/NowsInstaller/build.gradle.kts",
-            "repos/NowsGradlePlugin/build.gradle.kts",
-            "repos/NowsApiMod/build.gradle.kts"
-        )
-        val missing = requiredPaths.filterNot { layout.projectDirectory.file(it).asFile.exists() }
-        if (missing.isNotEmpty()) {
-            throw GradleException(
-                "Missing workspace paths: ${missing.joinToString()}. "
-                    + "Run: ./gradlew syncSubmodules"
-            )
-        }
         if (!commandSucceeds("gpg", "--version")) {
-            throw GradleException("Missing gpg. Maven publishing signs every artifact, including local .publishing/maven.")
+            throw GradleException("Missing gpg. Maven publication signs every artifact.")
         }
         val gpgSecretKeys = commandOutput("gpg", "--list-secret-keys", "--with-colons").orEmpty()
         val hasSecretKey = gpgSecretKeys.lineSequence().any { it.startsWith("sec:") || it.startsWith("sec#") }
@@ -396,66 +371,6 @@ val checkWorkspacePrerequisites by tasks.registering {
     }
 }
 
-val prepareNowsWebDependencies by tasks.registering(Exec::class) {
-    group = "nows"
-    description = "Installs NowsWeb dependencies from package-lock.json."
-    workingDir = nowsWebDir.asFile
-    commandLine("npm", "ci")
-    doFirst {
-        if (!nowsWebDir.file("package.json").asFile.exists()) {
-            throw GradleException(
-                "Missing repos/NowsWeb/package.json. "
-                    + "NowsWeb is optional/private; check it out separately before running buildNowsWeb."
-            )
-        }
-        if (!commandSucceeds("npm", "--version")) {
-            throw GradleException("Missing npm. It is required to build repos/NowsWeb.")
-        }
-    }
-    inputs.files(
-        nowsWebDir.file("package.json"),
-        nowsWebDir.file("package-lock.json")
-    )
-    outputs.dir(nowsWebDir.dir("node_modules"))
-}
-
-val buildNowsWeb by tasks.registering(Exec::class) {
-    group = "nows"
-    description = "Builds the NowsWeb static site."
-    dependsOn(prepareNowsWebDependencies)
-    workingDir = nowsWebDir.asFile
-    commandLine("npm", "run", "build")
-    inputs.files(
-        nowsWebDir.file("package.json"),
-        nowsWebDir.file("package-lock.json"),
-        nowsWebDir.file("tsconfig.json"),
-        nowsWebDir.file("vite.config.ts"),
-        nowsWebDir.file("index.html")
-    )
-    inputs.dir(nowsWebDir.dir("src"))
-    outputs.dir(nowsWebDir.dir("dist"))
-}
-
-val syncSubmodules by tasks.registering(Exec::class) {
-    group = "nows"
-    description = "Initializes and updates required git submodules needed by the workspace."
-    commandLine(
-        "git",
-        "submodule",
-        "update",
-        "--init",
-        "--recursive",
-        "repos/NowsInstaller",
-        "repos/NowsGradlePlugin",
-        "repos/NowsApiMod",
-        "repos/NowsRemapper"
-    )
-    inputs.file(layout.projectDirectory.file(".gitmodules"))
-}
-
-checkWorkspacePrerequisites.configure {
-    dependsOn(syncSubmodules)
-}
 
 fun sha256(file: File): String {
     val digest = MessageDigest.getInstance("SHA-256")
@@ -513,12 +428,38 @@ val publishedMavenArtifactPaths = mapOf(
     "asm-util-9.8.jar" to "org/ow2/asm/asm-util/9.8/asm-util-9.8.jar"
 )
 
+
+val releaseLibraries by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+
+listOf(
+    "foo.zaaarf.geb:core:${providers.gradleProperty("geb_core_version").get()}",
+    "io.projectreactor:reactor-core:${providers.gradleProperty("reactor_version").get()}",
+    "org.reactivestreams:reactive-streams:1.0.4",
+    "com.lmax:disruptor:${providers.gradleProperty("disruptor_version").get()}",
+    "com.squareup.moshi:moshi:${providers.gradleProperty("moshi_version").get()}",
+    "com.squareup.okio:okio-jvm:${providers.gradleProperty("okio_version").get()}",
+    "org.jetbrains.kotlin:kotlin-stdlib:${providers.gradleProperty("kotlin_version").get()}",
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk7:${providers.gradleProperty("kotlin_version").get()}",
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk8:${providers.gradleProperty("kotlin_version").get()}",
+    "org.jetbrains:annotations:${providers.gradleProperty("jetbrains_annotations_version").get()}",
+    "org.spongepowered:mixin:${providers.gradleProperty("mixin_version").get()}",
+    "org.ow2.asm:asm:9.8",
+    "org.ow2.asm:asm-tree:9.8",
+    "org.ow2.asm:asm-commons:9.8",
+    "org.ow2.asm:asm-analysis:9.8",
+    "org.ow2.asm:asm-util:9.8"
+).forEach { dependencies.add(releaseLibraries.name, it) }
+
 val publishLayout by tasks.registering {
     group = "nows"
     description = "Builds the local Nows Loader release and Maven upload layouts."
     dependsOn("publishMavenLayout")
 
-    inputs.file("repos/NowsInstaller/install.properties.template")
+    inputs.file("release/install.properties.template")
     inputs.file("gradle/nows-maven.properties")
     inputs.property("nowsVersion", nowsVersion)
     inputs.property("minecraftVersion", minecraftVersion)
@@ -533,15 +474,12 @@ val publishLayout by tasks.registering {
                 project(projectPath).tasks.named<Jar>("jar").get().archiveFile.get().asFile
             }
     })
-    inputs.files(provider {
-        project(":repos:NowsInstaller").configurations.getByName("offlineMavenArtifacts").resolve()
-    })
+    inputs.files(provider { releaseLibraries.resolve() })
     outputs.dir(publishLayoutDir.dir("releases/nows/${nowsVersion.get()}"))
 
     doLast {
         val nows = nowsVersion.get()
-        val installerProject = project(":repos:NowsInstaller")
-        val offlineMavenArtifacts = installerProject.configurations.getByName("offlineMavenArtifacts").resolve()
+        val releaseLibraryFiles = releaseLibraries.resolve()
         val releaseVersionRoot = publishLayoutDir.dir("releases/nows/$nows").asFile
 
         delete(releaseVersionRoot)
@@ -562,7 +500,7 @@ val publishLayout by tasks.registering {
                 artifactFiles[relativePath] = target
             }
 
-            offlineMavenArtifacts.forEach { source ->
+            releaseLibraryFiles.forEach { source ->
                 val relativePath = publishedMavenArtifactPaths[source.name]
                     ?: throw GradleException("No publish path registered for ${source.name}")
                 val target = librariesRoot.resolve(relativePath)
@@ -572,7 +510,7 @@ val publishLayout by tasks.registering {
             }
 
             val template = java.util.Properties()
-            file("repos/NowsInstaller/install.properties.template").inputStream().use(template::load)
+            file("release/install.properties.template").inputStream().use(template::load)
             template["nows.version"] = nows
             template["minecraft.version"] = minecraft
             val releaseBaseUrl = "${nowsReleaseBaseUrl.get()}/$nows/$minecraft"
@@ -643,9 +581,9 @@ tasks.register("publishMavenLayout") {
 
 tasks.register("prepareWorkspace") {
     group = "nows"
-    description = "Fresh-clone setup: checks prerequisites, builds code/web artifacts and prepares release + Maven layouts."
+    description = "Fresh-clone setup: checks prerequisites, builds Loader modules and prepares release + Maven layouts."
     dependsOn(
-        checkWorkspacePrerequisites,
+        checkBuildPrerequisites,
         "versionReport",
         "dist",
         publishLayout
@@ -655,20 +593,17 @@ tasks.register("prepareWorkspace") {
         println("Nows workspace is prepared.")
         println("Release layout: ${publishLayoutDir.dir("releases").asFile}")
         println("Developer Maven layout: ${publishingMavenDir.asFile}")
-        if (nowsWebDir.file("package.json").asFile.exists()) {
-            println("Optional NowsWeb checkout: ${nowsWebDir.asFile}")
-        }
     }
 }
 
-tasks.named("dist").configure { mustRunAfter(checkWorkspacePrerequisites) }
-publishLayout.configure { mustRunAfter(checkWorkspacePrerequisites) }
+tasks.named("dist").configure { mustRunAfter(checkBuildPrerequisites) }
+publishLayout.configure { mustRunAfter(checkBuildPrerequisites) }
 
 gradle.projectsEvaluated {
     allprojects {
         tasks.configureEach {
-            if (path != checkWorkspacePrerequisites.get().path && path != syncSubmodules.get().path) {
-                mustRunAfter(checkWorkspacePrerequisites)
+            if (path != checkBuildPrerequisites.get().path) {
+                mustRunAfter(checkBuildPrerequisites)
             }
         }
     }

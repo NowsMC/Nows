@@ -22,7 +22,6 @@ concurrency:
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   release:
@@ -31,14 +30,11 @@ jobs:
     timeout-minutes: 90
     env:
       GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-ci
-      GITHUB_ACTOR: ${{ github.actor }}
-      GITHUB_TOKEN: ${{ github.token }}
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          submodules: false
           fetch-depth: 0
 
       - name: Validate release version
@@ -64,16 +60,6 @@ jobs:
           fi
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
           echo "Releasing Nows Loader ${VERSION}"
-
-      - name: Checkout required build submodules
-        shell: bash
-        run: |
-          set -euo pipefail
-          git -c url.https://github.com/.insteadOf=git@github.com: \
-            submodule update --init --recursive \
-            repos/NowsInstaller \
-            repos/NowsRemapper \
-            repos/NowsGradlePlugin
 
       - name: Set up Java 25
         uses: actions/setup-java@v4
