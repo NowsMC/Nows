@@ -84,7 +84,7 @@ docker compose up nows-web
 Update the coordinated project version:
 
 ```bash
-./gradlew setNowsVersion -Pnew_nows_version=0.11.0
+./gradlew setNowsVersion -Pnew_nows_version=12.0.0
 ```
 
 Inspect the coordinated version state:
@@ -93,9 +93,7 @@ Inspect the coordinated version state:
 ./gradlew versionReport
 ```
 
-`gradle.properties` is the source of truth for the monorepo's `nows_version`. Build logic generates installer defaults, runtime version resources, Gradle plugin defaults and release manifests from that value.
-
-`repos/NowsApiMod` and `repos/NowsMCreatorGenerator` are separate repositories with their own versions, `api_mod_version` and `plugin_version` in their `gradle.properties`, currently 1.0.0 each. Their `nows_version` is the Nows release they are built against. `setNowsVersion` updates the monorepo version and that pin in NowsApiMod, never their own versions. Neither project is part of the release layout or of the upload to files.nows.space.
+`gradle.properties` is the source of truth for the Loader-owned modules. `setNowsVersion` changes only the Loader version. Projects under `repos/` keep their own project versions, compatibility pins and release lifecycle. The Gradle plugin, Remapper, Installer, API mod and MCreator generator are not published as Loader Maven artifacts by this repository.
 
 ## Installer
 
@@ -135,9 +133,9 @@ Nows also scans this optional profile overlay:
 
 For launcher-managed instances, pass `--launcher <modrinth|curseforge|prism|multimc|generic>` and `--instanceDir <path>`. Official installs update `launcher_profiles.json`. Prism and MultiMC installs write instance pack metadata (`mmc-pack.json` plus `patches/space.nows.json`) so the launcher can run Nows directly. Modrinth, CurseForge and generic instance installs write mods into the selected instance game folder and write `nows/launcher-profile.properties` with the generated Nows version id; native app launch support still depends on that launcher accepting custom Minecraft version ids.
 
-The generated launcher metadata keeps `space.nows:nows-mc-*` adapters out of launcher-owned libraries and passes `-Dnows.minecraftAdapterPath=<adapter.jar>` instead. That adapter must be loaded by Nows' game classloader, not by the launcher classpath, because it imports `net.minecraft.*` classes directly.
+The generated launcher metadata keeps `space.nows.modded.minecraft:adapter-*` adapters out of launcher-owned libraries and passes `-Dnows.minecraftAdapterPath=<adapter.jar>` instead. That adapter must be loaded by Nows' game classloader, not by the launcher classpath, because it imports `net.minecraft.*` classes directly.
 
-## Installer
+## Loader release manifests
 
 `publishLayout` stages release folders for every supported `mc/<minecraft-version>` adapter:
 
@@ -145,33 +143,9 @@ The generated launcher metadata keeps `space.nows:nows-mc-*` adapters out of lau
 .publishing/releases/nows/<nows-version>/<minecraft-version>/
 ```
 
-Each staged Minecraft version contains libraries, a processed `install.properties`, and `SHA256SUMS`. Minecraft client JARs are not staged or uploaded by Nows; the installer prepares the local profile client from the user's vanilla install or Mojang's official services.
+Each staged Minecraft version contains Loader and runtime libraries, a processed `install.properties`, and `SHA256SUMS`. Minecraft client JARs are not staged or uploaded by Nows; the separately released installer prepares the local profile client from the user's vanilla install or Mojang's official services.
 
-Expected output:
-
-```text
-.publishing/releases/nows/<nows-version>/installers/NowsInstaller-<nows-version>.jar
-.publishing/releases/nows/<nows-version>/installers/NowsInstallerOffline-<nows-version>-mc-<minecraft-version>.jar
-```
-
-Local installer output:
-
-```text
-repos/NowsInstaller/build/libs/NowsInstaller-<version>.jar
-repos/NowsInstaller/build/libs/NowsInstallerOffline-<version>-mc-<minecraft-version>.jar
-```
-
-For local testing without downloads:
-
-```bash
-java -cp NowsInstaller-<version>.jar space.nows.installer.NowsInstaller --offline --manifest <local install.properties> --artifactDir <local library root>
-```
-
-The normal public download should point to the shared installer:
-
-```text
-.publishing/releases/nows/<nows-version>/installers/NowsInstaller-<nows-version>.jar
-```
+The Loader release layout intentionally does not stage an Installer JAR or offline installer JAR. `repos/NowsInstaller` is maintained and released independently; its release must target the Loader version in `nows.version` and understand the coordinates in the generated manifest. This avoids rebuilding and versioning an unchanged Installer whenever Loader code changes.
 
 ## KDL4J resolution rule
 
@@ -212,43 +186,125 @@ Developer-facing Maven artifacts are written under:
 .publishing/maven/
 ```
 
-After uploading `.publishing/maven/` to `https://files.nows.space/maven/`, external mod projects can use:
+The B2 origin is the bucket `nows-space-files`. Maven objects are stored under `maven/space/...`, so the exact Maven upload destination is `b2:nows-space-files/maven` (not `.../maven/maven`). Gcore serves the public repository at `https://files.nows.space/maven`; public clients never use the B2 bucket URL.
+
+For a local credential and destination dry-run, keep a `.env` file in the repository root with these keys:
+
+```dotenv
+keyID=YOUR_B2_APPLICATION_KEY_ID
+keyName=YOUR_B2_KEY_NAME
+applicationKey=YOUR_B2_APPLICATION_KEY
+```
+
+Run the staging build first, then simulate both Maven and release copies:
+
+```bash
+./gradlew publishLayout
+./scripts/b2-dry-run.sh
+```
+
+The script reads only those three fields without sourcing `.env` as shell code, uses `keyID` and `applicationKey` for rclone's native B2 backend, and displays `keyName` only as a label. It runs `rclone copy --dry-run`; it does not upload, overwrite, or delete objects. Dry-run confirms authentication, bucket/path listing and the planned transfer set, but cannot prove that the key has write capability. The B2 key must be scoped to `nows-space-files` and allow access to both `maven/` and `releases/nows/` (or be bucket-scoped without a prefix restriction).
+
+The GitHub Actions `workflow_dispatch` input `dry_run` defaults to `true`. Turn it off only when you intend to publish. Tag pushes perform a real upload. The workflow uses `B2_APPLICATION_KEY_ID` and `B2_APPLICATION_KEY` Actions secrets; never commit `.env` or paste its values into chat.
+
+After uploading `.publishing/maven/` to `https://files.nows.space/maven/`, external mod projects can resolve Loader libraries with:
 
 ```kotlin
-pluginManagement {
-    repositories {
-        maven("https://files.nows.space/maven")
-        gradlePluginPortal()
-        mavenCentral()
-    }
-}
-
 repositories {
     maven("https://files.nows.space/maven")
     mavenCentral()
 }
 ```
 
-Maven publishing always uses local GPG signing, even for `.publishing/maven/`. Make sure `gpg` has a usable default signing key before running `publishMavenLayout`. The local Maven tree is updated in place so older versions remain available unless you delete them manually.
+This Loader repository does not publish the `space.nows.gradle` plugin marker. Configure `pluginManagement.repositories` for the independently released NowsGradlePlugin repository when that project publishes its plugin marker.
+
+Maven publishing always uses local GPG signing, even for `.publishing/maven/`. Make sure `gpg` has a usable signing key before running `publishMavenLayout`. The local Maven tree is updated in place; it does not delete older versions.
+
+### Public coordinates
+
+`gradle/nows-maven.properties` is the single source of truth for Loader-owned public Maven coordinates. It defines:
+
+| Module | Coordinate (version omitted) |
+|---|---|
+| Core | `space.nows.modded:core` |
+| Minecraft support | `space.nows.modded:minecraft` |
+| Runtime | `space.nows.modded:runtime` |
+| Minecraft 26.2 | `space.nows.modded.minecraft:adapter-26.2` |
+| KDL | `space.nows.modded.integration:kdl` |
+| GEB | `space.nows.modded.integration:geb` |
+| Logging | `space.nows.modded.integration:logging` |
+| Network | `space.nows.modded.integration:network` |
+| Mixin | `space.nows.modded.integration:mixin` |
+
+Example manual dependency:
+
+```kotlin
+dependencies {
+    compileOnly("space.nows.modded:core:12.0.0")
+    compileOnly("space.nows.modded.minecraft:adapter-26.2:12.0.0")
+    compileOnly("space.nows.modded.integration:mixin:12.0.0")
+}
+```
+
+Only modules owned by this repository are included. Gradle Plugin, Remapper, Installer, NowsApiMod and MCreator Generator keep independent versions and must be released from their own repositories. The Gradle plugin's dependency wiring must be updated in its repository before it can resolve these new coordinates; this Loader release does not publish a replacement Gradle plugin.
 
 ## Gradle plugin
 
-Plugin id:
+Plugin id remains `space.nows.gradle`, but the plugin version is independent from Loader version. Use the version published by the NowsGradlePlugin repository rather than assuming it matches `12.0.0`:
 
 ```kotlin
 plugins {
-    id("space.nows.gradle") version "0.11.0"
+    id("space.nows.gradle") version "<gradle-plugin-version>"
 }
 
 nows {
     minecraftVersion.set("26.2")
-    nowsVersion.set("0.11.0")
+    nowsVersion.set("12.0.0")
 }
 ```
 
-The plugin owns Minecraft development setup rather than loader core. `nowsPrepareMinecraft` downloads the official client artifact and official `client_mappings` metadata. For modern unobfuscated Minecraft it detects Mojang-named classes and skips remapping. For older obfuscated versions it uses `repos/NowsRemapper` to read Mojang's ProGuard mapping file and remap obfuscated names to official Mojang names locally.
+The plugin owns Minecraft development setup rather than Loader core. `nowsPrepareMinecraft` downloads the official client artifact and official `client_mappings` metadata. For modern unobfuscated Minecraft it detects Mojang-named classes and skips remapping. For older obfuscated versions it uses the independently versioned NowsRemapper project to read Mojang's ProGuard mapping file and remap obfuscated names to official Mojang names locally.
 
-It applies Gradle's Java plugin, wires the prepared development client JAR into `compileOnly`, makes Java compilation depend on preparation, adds `nows-core`, the matching `nows-mc-<minecraft-version>` adapter, default KDL/logging/GEB/network/Mixin compile-time tooling, common Minecraft-owned compile libraries, and expands `${nowsVersion}` plus `${minecraftVersion}` in `nows.mod.kdl`.
+The plugin repository is responsible for keeping its compile-time coordinates aligned with the Loader Maven catalog. The current plugin source still resolves the old `space.nows:*` Loader coordinates when used outside this composite build; update that separate project before using it against Loader 12.0.0. Its release is deliberately not part of this repository's Loader release workflow.
+
+The Installer also needs an independent compatibility update before consuming these manifests: its current adapter classifier recognizes `space.nows:nows-mc-*`. Update it to recognize `space.nows.modded.minecraft:adapter-*`; otherwise an adapter could be placed on the launcher library classpath instead of being passed to the Nows game classloader. Do not publish a new Loader manifest for general users until the independently released Installer understands this coordinate format.
+
+## GitHub Actions release
+
+`.github/workflows/release.yml` builds the signed Maven repository and per-Minecraft release manifests, then uploads them to the Backblaze B2 bucket `nows-space-files` using rclone's native `b2` backend. It runs for a `v<version>` tag or through `workflow_dispatch`; the selected version must exactly match `nows_version` in `gradle.properties`.
+
+The upload destinations are fixed to the existing storage layout:
+
+```text
+Buckets/
+└── nows-space-files/
+    ├── maven/
+    │   └── space/
+    │       └── nows/...
+    └── releases/
+        └── nows/
+            └── <version>/...
+```
+
+The Maven repository root is `nows-space-files/maven/`; `.publishing/maven/space/...` is copied directly into that prefix, producing `nows-space-files/maven/space/...`. The public Maven URL remains `https://files.nows.space/maven`, served through the existing Gcore domain/CDN configuration. The bucket name is an origin/storage detail and must not be added to public Maven coordinates or repository URLs.
+
+Release manifests and release libraries are copied to `nows-space-files/releases/nows/<version>/`. Their public download URLs continue to use `https://files.nows.space/releases/nows/<version>/...`.
+
+Configure this repository variable:
+
+- `GPG_KEY_ID`
+
+Configure these repository secrets:
+
+- `B2_APPLICATION_KEY_ID` and `B2_APPLICATION_KEY` (a Backblaze B2 Application Key restricted to bucket `nows-space-files` and, where possible, the prefixes `maven/` and `releases/nows/`)
+- `GPG_PRIVATE_KEY` (armored private signing key)
+- `GPG_PASSPHRASE` (only when the signing key is protected)
+
+Create a dedicated Backblaze Application Key restricted to the `nows-space-files` bucket and the required file-name prefixes. Grant Read and Write access so rclone can list existing objects, compare checksums, and upload files. Do not use the account master key. Rclone is configured through `RCLONE_CONFIG_B2_TYPE=b2`, `RCLONE_CONFIG_B2_ACCOUNT` and `RCLONE_CONFIG_B2_KEY`; no S3-compatible endpoint is configured.
+
+The workflow uses `rclone copy`, not `sync`, so it does not prune unrelated or older bucket objects. Clearing the existing Nows Loader objects from B2 remains a separate manual operation. Gcore only fronts the origin for public downloads; the workflow uploads directly to B2 and does not change Gcore configuration.
+
+The release workflow stages and uploads Loader Maven artifacts and install manifests only. Installer, Gradle Plugin and Remapper binaries are not uploaded by this workflow and retain independent release cycles.
 
 ## Runtime verification
 

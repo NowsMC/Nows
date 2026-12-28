@@ -9,7 +9,7 @@ Use `mc/<minecraft-version>/` for API surfaces that depend on the exact Minecraf
 
 Each version directory can contain:
 
-- Java sources for the version-specific adapter artifact, for example `nows-mc-26.2`.
+- Java sources for the version-specific adapter artifact, for example `space.nows.modded.minecraft:adapter-26.2`.
 - Public API classes with stable Nows names, such as registry/datapack helpers, backed by that version's `net.minecraft.*` classes.
 - `nows-minecraft.properties`, packaged by the generic `minecraft` module into `META-INF/nows/mc/`, for small launch-policy facts.
 
@@ -34,7 +34,7 @@ Use the `Mc` prefix for stable Nows-owned value or snapshot types that model Min
 
 Raw Minecraft types can still appear in version adapter APIs for internal escape hatches, but generated code and examples should use the stable wrappers where an overload exists.
 
-Only one `nows-mc-<minecraft-version>` artifact should be installed for a launcher profile.
+Only one `space.nows.modded.minecraft:adapter-<minecraft-version>` artifact should be installed for a launcher profile.
 
 Runtime installs `space.nows.mc.internal.MinecraftIntegration` when it is present. Mods should normally reach the services through `MinecraftApi.registries(context)` and `MinecraftApi.dataPacks(context)` instead of depending on runtime reflection details.
 

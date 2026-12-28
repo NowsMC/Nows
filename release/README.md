@@ -1,38 +1,32 @@
-# Nows release layout
+# Nows Loader release layout
 
-Nows 0.4.x installs modularly. Upload the module JARs and `install.properties` to:
+The Loader release is versioned independently from tooling projects under `repos/`. Its public Maven coordinates are defined in `gradle/nows-maven.properties`.
 
-`https://files.nows.space/releases/nows/<nows-version>/<minecraft-version>/`
-
-`repos/NowsInstaller/install.properties.template` documents the internet install protocol. Release layout generation does not stage or upload Minecraft client JARs; the installer prepares those locally from the user's vanilla install or Mojang's official services.
-Before publishing, fill SHA-256 fields for every Nows artifact. `com.github.kdl-org:kdl4j` is intentionally **not** downloaded by the end user: its original JAR is resolved from JitPack first, embedded in `NowsInstaller-<version>.jar` at build time, and extracted to the normal Minecraft library path.
-
-Use `./gradlew publishLayout` to build `.publishing/releases/nows/<nows-version>/<minecraft-version>/` and `.publishing/maven/`.
-
-Docker release build:
+Build the signed Maven tree and per-Minecraft install manifests with:
 
 ```bash
-docker compose run --rm nows-release
+./gradlew publishLayout
 ```
 
-For a fresh clone intended for local testing, use the broader setup task:
+Generated files:
 
-```bash
-./gradlew prepareWorkspace
+```text
+.publishing/maven/
+.publishing/releases/nows/<nows-version>/<minecraft-version>/
+├── install.properties
+├── SHA256SUMS
+└── libraries/
+    └── <Maven repository layout>
 ```
 
-That task syncs submodules before checking tools and building artifacts.
+The release manifest uses the `space.nows.modded` coordinate families and contains SHA-256 hashes and download URLs for the staged Loader/runtime artifacts and required runtime libraries. Minecraft client JARs are not redistributed; the Installer prepares them from the user's local vanilla installation or Mojang's official services.
 
-To build a different Minecraft target, pass the Gradle property:
+This repository no longer stages Installer, Gradle Plugin or Remapper binaries as part of the Loader release. Those projects are released independently. `repos/NowsInstaller` is still used as the source of the install-manifest template and third-party runtime library list, so it must be present when generating the release layout.
 
-```bash
-./gradlew -Pminecraft_version=1.20.1 publishLayout
-```
+## Automated upload
 
-The normal installer JAR is staged once per Nows version at `.publishing/releases/nows/<nows-version>/installers/NowsInstaller-<nows-version>.jar`. It lets players select a supported Minecraft version and downloads the matching manifest. NowsApiMod is released on its own and is not staged here.
+`.github/workflows/release.yml` publishes on a `v<version>` tag or manual workflow dispatch. It copies `.publishing/maven/` directly to `b2:nows-space-files/maven/`, producing the Maven group path `b2:nows-space-files/maven/space/...`. It copies `.publishing/releases/nows/<version>/` to `b2:nows-space-files/releases/nows/<version>/`. Manual workflow dispatch defaults to `dry_run=true`; turn it off explicitly to publish. Tag pushes publish normally.
 
-Upload `.publishing/maven/` to the Maven repository path, expected as `https://files.nows.space/maven/`. This repo is for mod developers and publishes Nows APIs, Minecraft-version adapters, integrations, runtime and the Gradle plugin marker. POM metadata uses Apache License 2.0 and lists `TamKungZ_` as maintainer and `HollZaterQ` as tester.
+For local checks, use `scripts/b2-dry-run.sh` with a repository-root `.env` containing `keyID`, `keyName` and `applicationKey`. The script reads the values without executing the file and runs both rclone copies in dry-run mode. It does not prove write permission.
 
-Every Maven publication is signed with local GPG before it is written to `.publishing/maven/`. A release build must fail rather than publish unsigned Maven artifacts.
-
-The optional `:runtime:allJar` task is the future single-JAR distribution and is not the default installer payload.
+Gcore fronts the B2 origin for public downloads. The public Maven URL remains `https://files.nows.space/maven`; do not include the B2 bucket name in repository URLs. The workflow uses `rclone copy` and never removes remote files. Clearing existing Nows Loader objects from B2 is a separate manual action.

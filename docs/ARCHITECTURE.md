@@ -130,9 +130,9 @@ The normal installer is a generic Java 8-compatible entrypoint. It chooses the t
 https://files.nows.space/releases/nows/<nows-version>/<minecraft-version>/install.properties
 ```
 
-For local/offline development, the CLI class can still install from a local manifest and artifact directory. Public releases also publish separate per-Minecraft offline installer JARs so release testing can happen before files are uploaded to `files.nows.space`. Offline installer JARs use the same UI entrypoint as the normal installer and lock the Minecraft version to the bundled payload; scripted offline installs opt into CLI mode with `--cli`.
+For local/offline development, the CLI class can still install from a local manifest and artifact directory. Offline installer JARs, when produced, are released independently by `NowsInstaller`; they are not part of the Loader Maven or release layout. Offline installer JARs use the same UI entrypoint as the normal installer and lock the Minecraft version to the bundled payload; scripted offline installs opt into CLI mode with `--cli`.
 
-Version-specific `space.nows:nows-mc-*` adapters are installed as files but must not be added to launcher-owned libraries. The generated launcher profile or Prism/MultiMC patch passes `-Dnows.minecraftAdapterPath=<adapter.jar>` instead. Runtime then adds that adapter URL to `NowsClassLoader` beside the Minecraft client jar, keeping Minecraft-referencing adapter classes in the same loader as the game classes and avoiding duplicate `net.minecraft.*` type identity across parent and child classloaders.
+Version-specific `space.nows.modded.minecraft:adapter-*` adapters are installed as files but must not be added to launcher-owned libraries. The generated launcher profile or Prism/MultiMC patch passes `-Dnows.minecraftAdapterPath=<adapter.jar>` instead. Runtime then adds that adapter URL to `NowsClassLoader` beside the Minecraft client jar, keeping Minecraft-referencing adapter classes in the same loader as the game classes and avoiding duplicate `net.minecraft.*` type identity across parent and child classloaders.
 
 Installer-embedded dependencies, currently KDL4J, may be embedded into installer artifacts and copied into the Minecraft libraries directory when necessary. KDL4J resolves from JitPack first, with GitHub Packages kept as a release fallback. Normal Nows users must not need GitHub credentials just to install or run Nows.
 
@@ -148,19 +148,19 @@ The title-screen Nows badge, mod-count display and built-in mod list/menu are re
 
 Release files are staged locally under `.publishing/` by `publishLayout`. That directory is intentionally ignored by Git because it is an upload staging area for `files.nows.space` backed by CDN/object storage.
 
-`prepareWorkspace` is the canonical fresh-clone preparation task. It syncs required git submodules, validates local tools, builds Java outputs, the web surface, installers, offline payloads, release layout and signed Maven layout. It is intended for local developer testing before running narrower tasks.
+`prepareWorkspace` is the canonical fresh-clone preparation task. It syncs required build submodules, validates local tools, builds Loader Java outputs, the optional web surface, release manifests and the signed Maven layout. Installer, Gradle Plugin, Remapper and companion-mod binaries keep their own release tasks and versions.
 
-`.publishing/releases/nows/<nows-version>/<minecraft-version>/` is the player/install surface. It contains the installer manifest, checksums, installers and release artifacts used by NowsInstaller.
+`.publishing/releases/nows/<nows-version>/<minecraft-version>/` is the player/install surface. It contains the processed installer manifest, checksums and release libraries used by the separately released NowsInstaller.
 
-`.publishing/maven/` is the developer surface. It is a complete local Maven repository intended to be uploaded to `https://files.nows.space/maven/` so mod developers can depend on Nows APIs and tooling. It publishes public Nows modules, version-specific `nows-mc-<minecraft-version>` adapters, integrations, runtime artifacts and the Gradle plugin marker under the `space.nows` group.
+`.publishing/maven/` is the developer surface. It is a complete local Maven repository intended to be uploaded to `https://files.nows.space/maven/` so mod developers can depend on Loader APIs. It publishes only repository-owned Loader modules, version-specific `adapter-<minecraft-version>` artifacts and integrations under the `space.nows.modded` coordinate families. Gradle Plugin, Remapper, Installer and companion projects are released independently.
 
 All Maven publications must be signed with local GPG every time, including local `.publishing/maven/` builds. Unsigned Maven artifacts are considered invalid release output. The build should fail if `gpg` or a usable signing key is unavailable.
 
 Maven POM metadata should be kept truthful and release-ready: Apache License 2.0, project SCM pointing at `NowsMC/Nows`, `TamKungZ_` / `tamkungz` / `dev@tamkungz.me` as maintainer, and `HollZaterQ` / `hollzaterq` as tester.
 
-The expected upload backing is `files.nows.space` in front of object storage/CDN infrastructure such as Backblaze B2 plus Gcore. Release generation does not upload anything; it only produces the local tree, manifest and checksum file for manual publishing.
+The public download endpoint is `files.nows.space`, served through Gcore from the Backblaze B2 bucket `nows-space-files`. `.github/workflows/release.yml` uploads the Maven tree to `nows-space-files/maven/` (so Maven groups begin at `maven/space/`) and release files to `nows-space-files/releases/nows/` using rclone's native B2 backend. The public repository URL remains `https://files.nows.space/maven`; the B2 bucket name is not part of public URLs. The workflow uses `rclone copy` and does not delete remote objects, so cleanup remains a separate manual operation.
 
-Docker is allowed as a reproducible build shell for this multi-project workspace. The Docker path should build the same `.publishing/` layout as local Gradle and should not introduce a separate release protocol.
+Docker remains available as a reproducible build shell for this multi-project workspace. The Docker path builds the same `.publishing/` layout as local Gradle; the GitHub Actions workflow owns the B2 upload step.
 
 ## Common build commands
 
@@ -194,18 +194,7 @@ Use this to inspect the coordinated version state:
 ./gradlew versionReport
 ```
 
-After `publishLayout`, processed `install.properties` files are staged for every supported Minecraft version, one shared installer is staged for the Nows version, and per-Minecraft offline installers are staged beside it:
-
-```text
-.publishing/releases/nows/<nows-version>/installers/NowsInstaller-<nows-version>.jar
-.publishing/releases/nows/<nows-version>/installers/NowsInstallerOffline-<nows-version>-mc-<minecraft-version>.jar
-```
-
-The normal public installer link should point to:
-
-```text
-.publishing/releases/nows/<nows-version>/installers/NowsInstaller-<nows-version>.jar
-```
+After `publishLayout`, processed `install.properties` files and the exact libraries required by each supported Minecraft version are staged under `.publishing/releases/nows/<nows-version>/<minecraft-version>/`. Installer binaries are maintained and released independently from `NowsInstaller`; this repository does not stage normal or offline installer JARs.
 
 ## Gradle and mappings policy
 
@@ -287,7 +276,7 @@ Until a concrete Minecraft transport is installed, `NowsNetworking.send(...)` re
 
 Each supported adapter should expose the same stable mc adapter API names, for example `space.nows.mc.api.MinecraftApi`, `RegistryApi`, `TextApi`, `NbtApi`, `KeybindApi`, `RecipeViewerApi` and `DataPacks`, while using that Minecraft version's real classes internally. Stable Nows values such as `McText`, `McVec3`, `ItemSpec`, `BlockSpec`, `ItemStackSpec`, `CommandSpec`, `PackTarget`, `NbtCompound`, `NbtList` and `NbtValue` are the preferred mod-facing contract. This lets 26.2 use `Identifier` and newer component/NBT APIs while 1.20.1 uses `ResourceLocation` and older adapters can use `TextComponent` plus legacy NBT getters, without forcing mods to rewrite their Nows-facing calls.
 
-Runtime installs the version adapter by reflecting `space.nows.mc.internal.MinecraftIntegration` and registering its services into `NowsServices`. That reflection is a composition boundary only; mod code should use the typed API from the selected `nows-mc-<version>` artifact. If no adapter is present, runtime should continue to launch with a clear INFO log and without those optional services.
+Runtime installs the version adapter by reflecting `space.nows.mc.internal.MinecraftIntegration` and registering its services into `NowsServices`. That reflection is a composition boundary only; mod code should use the typed API from the selected `space.nows.modded.minecraft:adapter-<version>` artifact. If no adapter is present, runtime should continue to launch with a clear INFO log and without those optional services.
 
 Client UI helpers also live in `mc/<version>`. `Ui` is a small convenience layer for opening screens, creating simple screens, adding title-screen buttons and drawing small overlay text. `ConfigUi` is a Cloth Config-inspired middle layer for common boolean/integer settings screens and built-in Nows mod-list integration. These APIs should expose raw Minecraft `Screen`, widget and graphics objects where useful instead of trying to wrap the entire Minecraft GUI framework.
 
