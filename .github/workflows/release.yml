@@ -93,7 +93,7 @@ jobs:
           set -euo pipefail
           ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=2 publishLayout
           VERSION="${{ steps.version.outputs.version }}"
-          test -d ".publishing/maven/space/nows/modded/core/${VERSION}"
+          test -d ".publishing/maven/space/nows/nows-loader/core/${VERSION}"
           test -d ".publishing/releases/nows/${VERSION}"
           find ".publishing/releases/nows/${VERSION}" -name install.properties -print -quit | grep -q .
 
