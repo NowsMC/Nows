@@ -15,3 +15,5 @@ repos/NowsInstaller/vendor/
 logs/
 *.log
 .env
+
+.gradle-ci/
