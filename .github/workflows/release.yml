@@ -1,0 +1,158 @@
+name: Nows Loader Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Loader version (must match gradle.properties)
+        required: true
+        default: "12.0.0"
+      dry_run:
+        description: Simulate B2 uploads without modifying the bucket
+        type: boolean
+        required: true
+        default: true
+
+concurrency:
+  group: nows-loader-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  release:
+    name: Build and publish Nows Loader
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-ci
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0
+
+      - name: Validate release version
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            VERSION="${INPUT_VERSION}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          EXPECTED_VERSION="$(sed -n 's/^nows_version=//p' gradle.properties | head -n 1)"
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release version: ${VERSION}" >&2
+            exit 1
+          fi
+          if [[ "${VERSION}" != "${EXPECTED_VERSION}" ]]; then
+            echo "Release version ${VERSION} does not match gradle.properties (${EXPECTED_VERSION})." >&2
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "Releasing Nows Loader ${VERSION}"
+
+      - name: Checkout required build submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -c url.https://github.com/.insteadOf=git@github.com: \
+            submodule update --init --recursive \
+            repos/NowsInstaller \
+            repos/NowsRemapper \
+            repos/NowsGradlePlugin
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Import Maven signing key
+        shell: bash
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_KEY_ID: ${{ vars.GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          : "${GPG_PRIVATE_KEY:?Missing Actions secret GPG_PRIVATE_KEY}"
+          : "${GPG_KEY_ID:?Missing Actions variable GPG_KEY_ID}"
+          install -d -m 700 "${HOME}/.gnupg"
+          printf '%s' "${GPG_PRIVATE_KEY}" | gpg --batch --import
+          gpg --batch --list-secret-keys "${GPG_KEY_ID}" >/dev/null
+
+      - name: Build signed Loader Maven and release layouts
+        shell: bash
+        env:
+          ORG_GRADLE_PROJECT_signing.gnupg.executable: gpg
+          ORG_GRADLE_PROJECT_signing.gnupg.keyName: ${{ vars.GPG_KEY_ID }}
+          ORG_GRADLE_PROJECT_signing.gnupg.passphrase: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=2 publishLayout
+          VERSION="${{ steps.version.outputs.version }}"
+          test -d ".publishing/maven/space/nows/modded/core/${VERSION}"
+          test -d ".publishing/releases/nows/${VERSION}"
+          find ".publishing/releases/nows/${VERSION}" -name install.properties -print -quit | grep -q .
+
+      - name: Install rclone
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          rclone version
+
+      - name: Upload Maven and release files to Backblaze B2
+        shell: bash
+        env:
+          B2_BUCKET: nows-space-files
+          B2_MAVEN_PREFIX: maven
+          B2_RELEASE_PREFIX: releases/nows
+          B2_APPLICATION_KEY_ID: ${{ secrets.B2_APPLICATION_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          RCLONE_CONFIG_B2_TYPE: b2
+          RCLONE_CONFIG_B2_ACCOUNT: ${{ secrets.B2_APPLICATION_KEY_ID }}
+          RCLONE_CONFIG_B2_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          RCLONE_CONFIG_B2_HARD_DELETE: "false"
+        run: |
+          set -euo pipefail
+          : "${B2_APPLICATION_KEY_ID:?Missing Actions secret B2_APPLICATION_KEY_ID}"
+          : "${B2_APPLICATION_KEY:?Missing Actions secret B2_APPLICATION_KEY}"
+
+          VERSION="${{ steps.version.outputs.version }}"
+          MAVEN_DEST="b2:${B2_BUCKET}/${B2_MAVEN_PREFIX}"
+          RELEASE_DEST="b2:${B2_BUCKET}/${B2_RELEASE_PREFIX}/${VERSION}"
+
+          # The B2 Maven repository root is nows-space-files/maven.
+          # Therefore the Maven group directory is stored at maven/space/...
+          # Native B2 copy is non-destructive; it never prunes existing objects.
+          RCLONE_FLAGS=(--checksum --transfers 8 --checkers 16 --stats 30s)
+          if [[ "${DRY_RUN}" == "true" ]]; then
+            RCLONE_FLAGS+=(--dry-run --verbose)
+            echo "B2 DRY RUN: no objects will be uploaded or overwritten."
+          fi
+
+          rclone copy .publishing/maven "${MAVEN_DEST}" "${RCLONE_FLAGS[@]}"
+          rclone copy ".publishing/releases/nows/${VERSION}" "${RELEASE_DEST}" "${RCLONE_FLAGS[@]}"
+
+          echo "${DRY_RUN}" | grep -qx true && STATUS="DRY RUN completed" || STATUS="Published"
+          echo "${STATUS} for Nows Loader ${VERSION} on Backblaze B2:"
+          echo "  Maven: nows-space-files/${B2_MAVEN_PREFIX}/space/..."
+          echo "  Release: nows-space-files/${B2_RELEASE_PREFIX}/${VERSION}/..."
