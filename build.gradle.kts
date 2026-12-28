@@ -301,6 +301,7 @@ subprojects {
                         runtimeClasspath += named("main").get().compileClasspath
                     }
                 }
+                dependencies.add("compileOnly", "com.google.code.findbugs:jsr305:${providers.gradleProperty("jsr305_version").get()}")
                 dependencies.add("testImplementation", dependencies.platform("org.junit:junit-bom:5.12.2"))
                 dependencies.add("testImplementation", "org.junit.jupiter:junit-jupiter")
                 dependencies.add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher")
