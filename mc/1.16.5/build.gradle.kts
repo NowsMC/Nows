@@ -9,6 +9,7 @@ val minecraftVersion = project.name
 
 nows {
     minecraftVersion.set(project.name)
+    loader.set(false)
 }
 
 dependencies {
