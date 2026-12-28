@@ -17,7 +17,7 @@ on:
         default: true
 
 concurrency:
-  group: nows-loader-release-${{ github.ref }}
+  group: nows-loader-release
   cancel-in-progress: false
 
 permissions:
@@ -102,6 +102,27 @@ jobs:
             exit 1
           fi
 
+      - name: Install rclone
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          rclone version
+
+      - name: Restore published Maven metadata from Backblaze B2
+        shell: bash
+        env:
+          RCLONE_CONFIG_B2_TYPE: b2
+          RCLONE_CONFIG_B2_ACCOUNT: ${{ secrets.B2_APPLICATION_KEY_ID }}
+          RCLONE_CONFIG_B2_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+        run: |
+          set -euo pipefail
+          # Gradle merges new versions into metadata that already exists locally.
+          rclone copy b2:nows-space-files/maven/space/nows .publishing/maven/space/nows \
+            --include "maven-metadata.xml" || { rc=$?; [[ $rc -eq 3 ]] || exit "$rc"; }  # 3 = nothing published yet
+          mkdir -p .publishing/maven
+          find .publishing/maven -name maven-metadata.xml -print
+
       - name: Build signed Loader Maven and release layouts
         shell: bash
         env:
@@ -115,13 +136,6 @@ jobs:
           test -d ".publishing/maven/space/nows/nows-loader/core/${VERSION}"
           test -d ".publishing/releases/nows/${VERSION}"
           find ".publishing/releases/nows/${VERSION}" -name install.properties -print -quit | grep -q .
-
-      - name: Install rclone
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -fsSL https://rclone.org/install.sh | sudo bash
-          rclone version
 
       - name: Upload Maven and release files to Backblaze B2
         shell: bash
