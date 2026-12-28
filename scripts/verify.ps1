@@ -161,14 +161,14 @@ function Get-BuiltJar([string] $moduleDir, [string] $prefix) {
         Select-Object -First 1
 }
 $nowsModules = @(
-    @{ Dir = 'core'; Prefix = 'nows-core' }, @{ Dir = 'minecraft'; Prefix = 'nows-minecraft' },
-    @{ Dir = 'runtime'; Prefix = 'nows-runtime' }, @{ Dir = 'integrations\kdl'; Prefix = 'nows-integration-kdl' },
-    @{ Dir = 'integrations\geb'; Prefix = 'nows-integration-geb' }, @{ Dir = 'integrations\logging'; Prefix = 'nows-integration-logging' },
-    @{ Dir = 'integrations\network'; Prefix = 'nows-integration-network' }, @{ Dir = 'integrations\mixin'; Prefix = 'nows-integration-mixin' })
+    @{ Dir = 'core'; Prefix = 'core' }, @{ Dir = 'minecraft'; Prefix = 'minecraft' },
+    @{ Dir = 'runtime'; Prefix = 'runtime' }, @{ Dir = 'integrations\kdl'; Prefix = 'kdl' },
+    @{ Dir = 'integrations\geb'; Prefix = 'geb' }, @{ Dir = 'integrations\logging'; Prefix = 'logging' },
+    @{ Dir = 'integrations\network'; Prefix = 'network' }, @{ Dir = 'integrations\mixin'; Prefix = 'mixin' })
 
 function Test-Artifacts([string] $version) {
     $scope = "artifact $version"
-    $adapterJar = Get-BuiltJar "mc\$version" "nows-mc-$version"
+    $adapterJar = Get-BuiltJar "mc\$version" "adapter-$version"
     if (-not $adapterJar) { Fail $scope "adapter jar is missing under mc\$version\build\libs"; return $null }
     $moduleJars = @($nowsModules | ForEach-Object { Get-BuiltJar $_.Dir $_.Prefix })
     if ($moduleJars.Count -ne $nowsModules.Count) {
@@ -179,7 +179,7 @@ function Test-Artifacts([string] $version) {
     $jars = @($adapterJar) + $moduleJars
 
     # Policy and mixin configs.
-    $minecraftJar = Get-BuiltJar 'minecraft' 'nows-minecraft'
+    $minecraftJar = Get-BuiltJar 'minecraft' 'minecraft'
     $policy = Read-JarText $minecraftJar.FullName "META-INF/nows/mc/$version/nows-minecraft.properties"
     $adapterEntries = Get-JarEntries $adapterJar.FullName
     if (-not $policy) { Fail $scope "policy META-INF/nows/mc/$version/nows-minecraft.properties is missing from the minecraft jar" }
@@ -389,7 +389,7 @@ function Start-Adapter([string] $version, [string] $modJar) {
     Get-ChildItem $game -Filter 'hs_err_pid*.log' | Remove-Item -Force
     if ($modJar) { Copy-Item $modJar "$game\mods\" }
 
-    $adapterJar = Get-BuiltJar "mc\$version" "nows-mc-$version"
+    $adapterJar = Get-BuiltJar "mc\$version" "adapter-$version"
     $clientJar = Join-Path $RepoRoot "mc\$version\build\nows\minecraft\$version\client-dev.jar"
     foreach ($old in Get-ChildItem $WorkDir -Filter "hs_err_${version}_*.log" -ErrorAction SilentlyContinue) { Remove-Item $old.FullName -Force }
     $arguments = @('-Xmx1G', "-XX:ErrorFile=$(Join-Path $WorkDir "hs_err_${version}_%p.log")") + $(if ($prepared.Log4j) { "-Dlog4j.configurationFile=$($prepared.Log4j)" }) + @(
@@ -473,7 +473,7 @@ function Test-PublicApi([string] $ref) {
         if ($LASTEXITCODE -ne 0) { $output | Select-Object -Last 20 | ForEach-Object { Write-Host $_ }; Fail $scope "could not build $ref"; return }
 
         $accepted = @(if (Test-Path $AcceptedApiChangesFile) { Get-Content $AcceptedApiChangesFile | Where-Object { $_.Trim() -and -not $_.StartsWith('#') } })
-        $modules = $nowsModules + @($Versions | ForEach-Object { @{ Dir = "mc\$_"; Prefix = "nows-mc-$_" } })
+        $modules = $nowsModules + @($Versions | ForEach-Object { @{ Dir = "mc\$_"; Prefix = "adapter-$_" } })
         $totalAdded = 0; $totalAcknowledged = 0; $unacknowledged = 0
         foreach ($module in $modules) {
             $baseJar = Get-ChildItem (Join-Path $baseDir "$($module.Dir)\build\libs") -Filter "$($module.Prefix)-*.jar" -ErrorAction SilentlyContinue |
@@ -564,7 +564,7 @@ foreach ($version in $Versions) {
     if (-not $launch) { continue }
     if (-not $wait.Ok) { Fail $scope $wait.Reason } else { Pass $scope "reached the main menu in $($wait.MenuSeconds)s$($NoMod ? '' : ' and the fixture reported')$(if ($attempt -gt 1) { ' on the second attempt' })" }
     $text = Read-AllLogs $launch
-    if ($text -notmatch [regex]::Escape("nows-mc-$version-$nowsVersion.jar")) { Fail $scope "the log does not show the adapter jar that was just built ($($launch.AdapterJar.Name)) being loaded" }
+    if ($text -notmatch [regex]::Escape("adapter-$version-$nowsVersion.jar")) { Fail $scope "the log does not show the adapter jar that was just built ($($launch.AdapterJar.Name)) being loaded" }
 
     # Failure patterns over the complete logs, crash reports and JVM crash files.
     $logFiles = @($launch.Stdout, $launch.Stderr, (Join-Path $launch.Game 'logs\latest.log')) +
