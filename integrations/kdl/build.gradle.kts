@@ -10,6 +10,6 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.jar { archiveBaseName.set("nows-integration-kdl") }
+tasks.jar { archiveBaseName.set("kdl") }
 
 tasks.test { useJUnitPlatform() }

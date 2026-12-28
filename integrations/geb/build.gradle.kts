@@ -13,6 +13,6 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.jar { archiveBaseName.set("nows-integration-geb") }
+tasks.jar { archiveBaseName.set("geb") }
 
 tasks.test { useJUnitPlatform() }

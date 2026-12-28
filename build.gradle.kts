@@ -117,6 +117,7 @@ abstract class GpgSigningService : BuildService<BuildServiceParameters.None>
 val nowsVersion = providers.gradleProperty("nows_version")
 val minecraftVersion = providers.gradleProperty("minecraft_version")
 val nowsReleaseBaseUrl = providers.gradleProperty("nows_release_base_url")
+val nowsMavenBaseUrl = providers.gradleProperty("nows_maven_base_url")
 val githubPackageUser = providers.gradleProperty("gpr.user")
     .orElse(providers.environmentVariable("GITHUB_ACTOR"))
 val githubPackageToken = providers.gradleProperty("gpr.token")
@@ -129,65 +130,60 @@ val gpgSigningService = gradle.sharedServices.registerIfAbsent("gpgSigningServic
     maxParallelUsages.set(1)
 }
 
-val mavenPublishedProjectPaths = setOf(
-    ":core",
-    ":minecraft",
-    ":mc:26.2",
-    ":mc:26.1.2",
-    ":mc:1.21.11",
-    ":mc:1.21.1",
-    ":mc:1.20.6",
-    ":mc:1.20.1",
-    ":mc:1.19.4",
-    ":mc:1.19.2",
-    ":mc:1.18.2",
-    ":mc:1.17.1",
-    ":mc:1.16.5",
-    ":mc:1.16.4",
-    ":integrations:kdl",
-    ":integrations:geb",
-    ":integrations:logging",
-    ":integrations:network",
-    ":integrations:mixin",
-    ":runtime",
-    ":repos:NowsRemapper"
+data class NowsMavenCoordinate(val groupId: String, val artifactId: String)
+
+val nowsMavenCatalog = java.util.Properties().apply {
+    layout.projectDirectory.file("gradle/nows-maven.properties").asFile.inputStream().use(::load)
+}
+
+fun nowsMavenCoordinate(key: String): NowsMavenCoordinate {
+    val coordinate = nowsMavenCatalog.getProperty(key)
+        ?: throw GradleException("Missing Maven coordinate '$key' in gradle/nows-maven.properties")
+    val parts = coordinate.split(':')
+    if (parts.size != 2 || parts.any(String::isBlank)) {
+        throw GradleException("Invalid Maven coordinate '$coordinate' for '$key'")
+    }
+    return NowsMavenCoordinate(parts[0], parts[1])
+}
+
+val publicMavenModuleKeys = linkedMapOf(
+    ":core" to "core",
+    ":minecraft" to "minecraft",
+    ":runtime" to "runtime",
+    ":integrations:kdl" to "integration.kdl",
+    ":integrations:geb" to "integration.geb",
+    ":integrations:logging" to "integration.logging",
+    ":integrations:network" to "integration.network",
+    ":integrations:mixin" to "integration.mixin",
+    ":mc:26.2" to "minecraft.adapter.26.2",
+    ":mc:26.1.2" to "minecraft.adapter.26.1.2",
+    ":mc:1.21.11" to "minecraft.adapter.1.21.11",
+    ":mc:1.21.1" to "minecraft.adapter.1.21.1",
+    ":mc:1.20.6" to "minecraft.adapter.1.20.6",
+    ":mc:1.20.1" to "minecraft.adapter.1.20.1",
+    ":mc:1.19.4" to "minecraft.adapter.1.19.4",
+    ":mc:1.19.2" to "minecraft.adapter.1.19.2",
+    ":mc:1.18.2" to "minecraft.adapter.1.18.2",
+    ":mc:1.17.1" to "minecraft.adapter.1.17.1",
+    ":mc:1.16.5" to "minecraft.adapter.1.16.5",
+    ":mc:1.16.4" to "minecraft.adapter.1.16.4"
 )
 
-val publishedMinecraftVersions = mavenPublishedProjectPaths.mapNotNull { projectPath ->
-    if (projectPath.startsWith(":mc:")) projectPath.removePrefix(":mc:") else null
+val publicMavenModules = publicMavenModuleKeys.mapValues { (_, key) -> nowsMavenCoordinate(key) }
+val duplicatePublicCoordinates = publicMavenModules.values
+    .groupBy { "${it.groupId}:${it.artifactId}" }
+    .filterValues { it.size > 1 }
+if (duplicatePublicCoordinates.isNotEmpty()) {
+    throw GradleException("Duplicate public Maven coordinates: ${duplicatePublicCoordinates.keys.joinToString()}")
 }
+val mavenPublishedProjectPaths = publicMavenModules.keys
+val publishedMinecraftVersions = mavenPublishedProjectPaths
+    .filter { it.startsWith(":mc:") }
+    .map { it.removePrefix(":mc:") }
 
-fun publicArtifactId(projectPath: String): String = when (projectPath) {
-    ":core" -> "nows-core"
-    ":minecraft" -> "nows-minecraft"
-    ":integrations:kdl" -> "nows-integration-kdl"
-    ":integrations:geb" -> "nows-integration-geb"
-    ":integrations:logging" -> "nows-integration-logging"
-    ":integrations:network" -> "nows-integration-network"
-    ":integrations:mixin" -> "nows-integration-mixin"
-    ":runtime" -> "nows-runtime"
-    ":repos:NowsRemapper" -> "nows-remapper"
-    ":repos:NowsGradlePlugin" -> "nows-gradle-plugin"
-    else -> if (projectPath.startsWith(":mc:")) {
-        "nows-mc-" + projectPath.removePrefix(":mc:")
-    } else {
-        throw GradleException("No public artifact id registered for $projectPath")
-    }
-}
-
-fun minecraftTaskSuffix(minecraft: String): String =
-    "Mc" + minecraft.replace('.', '_')
-
-fun offlineInstallerJarTaskName(minecraft: String): String =
-    if (minecraft == minecraftVersion.get()) {
-        "offlineJar"
-    } else {
-        "offline${minecraftTaskSuffix(minecraft)}Jar"
-    }
-
-fun MavenPublication.configureNowsPom(projectPath: String) {
+fun MavenPublication.configureNowsPom(projectPath: String, coordinate: NowsMavenCoordinate) {
     pom {
-        name.set(publicArtifactId(projectPath))
+        name.set(coordinate.artifactId)
         description.set("Nows Minecraft loader artifact for $projectPath")
         url.set("https://nows.space")
         licenses {
@@ -218,8 +214,14 @@ fun MavenPublication.configureNowsPom(projectPath: String) {
 }
 
 allprojects {
-    group = "space.nows"
-    version = nowsVersion.get()
+    val publicCoordinate = publicMavenModules[path]
+    if (publicCoordinate != null) {
+        group = publicCoordinate.groupId
+        version = nowsVersion.get()
+    } else if (!path.startsWith(":repos:")) {
+        group = "space.nows.modded"
+        version = nowsVersion.get()
+    }
 
     tasks.withType<Sign>().configureEach {
         usesService(gpgSigningService)
@@ -252,20 +254,22 @@ subprojects {
     val checkedProject = this
 
     plugins.withId("java") {
-        extensions.configure<JavaPluginExtension> {
-            toolchain.languageVersion.set(JavaLanguageVersion.of(25))
-            withSourcesJar()
-        }
-        tasks.withType<JavaCompile>().configureEach {
-            options.encoding = "UTF-8"
-            options.release.set(17)
+        if (path in mavenPublishedProjectPaths) {
+            extensions.configure<JavaPluginExtension> {
+                toolchain.languageVersion.set(JavaLanguageVersion.of(25))
+                withSourcesJar()
+            }
+            tasks.withType<JavaCompile>().configureEach {
+                options.encoding = "UTF-8"
+                options.release.set(17)
+            }
+            rootProject.tasks.named("check").configure {
+                dependsOn(checkedProject.tasks.named("check"))
+            }
         }
         tasks.withType<AbstractArchiveTask>().configureEach {
             isPreserveFileTimestamps = false
             isReproducibleFileOrder = true
-        }
-        rootProject.tasks.named("check").configure {
-            dependsOn(checkedProject.tasks.named("check"))
         }
 
         if (path in mavenPublishedProjectPaths) {
@@ -276,8 +280,10 @@ subprojects {
                     publications {
                         create<MavenPublication>("mavenJava") {
                             from(components.getByName("java"))
-                            artifactId = publicArtifactId(project.path)
-                            configureNowsPom(project.path)
+                            val coordinate = publicMavenModules.getValue(project.path)
+                            groupId = coordinate.groupId
+                            artifactId = coordinate.artifactId
+                            configureNowsPom(project.path, coordinate)
                         }
                     }
                     repositories {
@@ -331,52 +337,14 @@ subprojects {
     }
 }
 
-project(":repos:NowsGradlePlugin") {
-    plugins.withId("maven-publish") {
-        pluginManager.apply("signing")
-        extensions.configure<PublishingExtension> {
-            publications.withType<MavenPublication>().configureEach {
-                if (name == "pluginMaven") {
-                    artifactId = publicArtifactId(project.path)
-                }
-                configureNowsPom(project.path)
-            }
-            repositories {
-                maven {
-                    name = "PublishingMaven"
-                    url = rootProject.uri(publishingMavenDir.asFile)
-                }
-            }
-        }
-        plugins.withId("signing") {
-            extensions.configure<SigningExtension> {
-                isRequired = true
-                useGpgCmd()
-                sign(extensions.getByType(PublishingExtension::class.java).publications)
-            }
-        }
-    }
-}
 
 tasks.register("dist") {
     group = "nows"
-    description = "Builds all modular Nows artifacts, the installer, Gradle plugin and API mod variants."
-    dependsOn("check")
-    dependsOn(
-        ":core:jar",
-        ":minecraft:jar",
-        ":mc:${minecraftVersion.get()}:jar",
-        ":integrations:kdl:jar",
-        ":integrations:geb:jar",
-        ":integrations:logging:jar",
-        ":integrations:network:jar",
-        ":integrations:mixin:jar",
-        ":runtime:jar",
-        ":repos:NowsRemapper:jar",
-        ":repos:NowsInstaller:jar",
-        ":repos:NowsGradlePlugin:jar",
-        ":repos:NowsApiMod:allApiModJars"
-    )
+    description = "Builds the public Nows Loader modules for the selected Minecraft version."
+    dependsOn("checkLoader")
+    val distributionProjects = mavenPublishedProjectPaths
+        .filter { !it.startsWith(":mc:") || it == ":mc:${minecraftVersion.get()}" }
+    dependsOn(distributionProjects.map { "$it:jar" })
 }
 
 fun commandSucceeds(vararg command: String): Boolean {
@@ -505,17 +473,16 @@ fun sha256(file: File): String {
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
-fun publishedModuleArtifactsFor(minecraft: String): Map<String, String> = mapOf(
-    ":core" to "space/nows/nows-core/${project.version}/nows-core-${project.version}.jar",
-    ":minecraft" to "space/nows/nows-minecraft/${project.version}/nows-minecraft-${project.version}.jar",
-    ":mc:$minecraft" to "space/nows/nows-mc-$minecraft/${project.version}/nows-mc-$minecraft-${project.version}.jar",
-    ":integrations:kdl" to "space/nows/nows-integration-kdl/${project.version}/nows-integration-kdl-${project.version}.jar",
-    ":integrations:geb" to "space/nows/nows-integration-geb/${project.version}/nows-integration-geb-${project.version}.jar",
-    ":integrations:logging" to "space/nows/nows-integration-logging/${project.version}/nows-integration-logging-${project.version}.jar",
-    ":integrations:network" to "space/nows/nows-integration-network/${project.version}/nows-integration-network-${project.version}.jar",
-    ":integrations:mixin" to "space/nows/nows-integration-mixin/${project.version}/nows-integration-mixin-${project.version}.jar",
-    ":runtime" to "space/nows/nows-runtime/${project.version}/nows-runtime-${project.version}.jar"
-)
+fun mavenArtifactPath(coordinate: NowsMavenCoordinate, version: String): String {
+    val groupPath = coordinate.groupId.replace('.', '/')
+    val artifact = coordinate.artifactId
+    return "$groupPath/$artifact/$version/$artifact-$version.jar"
+}
+
+fun publishedModuleArtifactsFor(minecraft: String): Map<String, String> =
+    publicMavenModules
+        .filterKeys { !it.startsWith(":mc:") || it == ":mc:$minecraft" }
+        .mapValues { (_, coordinate) -> mavenArtifactPath(coordinate, nowsVersion.get()) }
 
 fun publishedModuleArtifactIndex(projectPath: String, minecraft: String): Int? = when (projectPath) {
     ":core" -> 0
@@ -528,19 +495,6 @@ fun publishedModuleArtifactIndex(projectPath: String, minecraft: String): Int? =
     ":runtime" -> 6
     ":mc:$minecraft" -> 18
     else -> null
-}
-
-fun publishedModuleArtifactId(projectPath: String, minecraft: String): String = when (projectPath) {
-    ":core" -> "nows-core"
-    ":minecraft" -> "nows-minecraft"
-    ":integrations:kdl" -> "nows-integration-kdl"
-    ":integrations:geb" -> "nows-integration-geb"
-    ":integrations:logging" -> "nows-integration-logging"
-    ":integrations:network" -> "nows-integration-network"
-    ":integrations:mixin" -> "nows-integration-mixin"
-    ":runtime" -> "nows-runtime"
-    ":mc:$minecraft" -> "nows-mc-$minecraft"
-    else -> throw GradleException("No artifact id registered for $projectPath")
 }
 
 val publishedMavenArtifactPaths = mapOf(
@@ -564,19 +518,16 @@ val publishedMavenArtifactPaths = mapOf(
 
 val publishLayout by tasks.registering {
     group = "nows"
-    description = "Builds the local upload layout for files.nows.space."
-    dependsOn(
-        "publishMavenLayout",
-        ":repos:NowsInstaller:jar",
-        ":repos:NowsInstaller:allOfflineJars",
-        ":repos:NowsGradlePlugin:jar"
-    )
+    description = "Builds the local Nows Loader release and Maven upload layouts."
+    dependsOn("publishMavenLayout")
 
     inputs.file("repos/NowsInstaller/install.properties.template")
+    inputs.file("gradle/nows-maven.properties")
     inputs.property("nowsVersion", nowsVersion)
     inputs.property("minecraftVersion", minecraftVersion)
     inputs.property("publishedMinecraftVersions", publishedMinecraftVersions.joinToString(","))
     inputs.property("nowsReleaseBaseUrl", nowsReleaseBaseUrl)
+    inputs.property("nowsMavenBaseUrl", nowsMavenBaseUrl)
     inputs.files(provider {
         publishedMinecraftVersions
             .flatMap { minecraft -> publishedModuleArtifactsFor(minecraft).keys }
@@ -586,54 +537,24 @@ val publishLayout by tasks.registering {
             }
     })
     inputs.files(provider {
-        val installerProject = project(":repos:NowsInstaller")
-        listOf(
-            installerProject.tasks.named<Jar>("jar").get().archiveFile.get().asFile,
-            *publishedMinecraftVersions.map { minecraft ->
-                installerProject.tasks.named<Jar>(offlineInstallerJarTaskName(minecraft)).get().archiveFile.get().asFile
-            }.toTypedArray(),
-            project(":repos:NowsGradlePlugin").tasks.named<Jar>("jar").get().archiveFile.get().asFile
-        )
-    })
-    inputs.files(provider {
         project(":repos:NowsInstaller").configurations.getByName("offlineMavenArtifacts").resolve()
     })
-    outputs.dir(publishLayoutDir)
+    outputs.dir(publishLayoutDir.dir("releases/nows/${nowsVersion.get()}"))
 
     doLast {
         val nows = nowsVersion.get()
         val installerProject = project(":repos:NowsInstaller")
         val offlineMavenArtifacts = installerProject.configurations.getByName("offlineMavenArtifacts").resolve()
-        val installer = installerProject.tasks.named<Jar>("jar").get().archiveFile.get().asFile
-        val offlineInstallers = publishedMinecraftVersions.associateWith { minecraft ->
-            installerProject.tasks.named<Jar>(offlineInstallerJarTaskName(minecraft)).get().archiveFile.get().asFile
-        }
-        val gradlePlugin = project(":repos:NowsGradlePlugin").tasks.named<Jar>("jar").get().archiveFile.get().asFile
         val releaseVersionRoot = publishLayoutDir.dir("releases/nows/$nows").asFile
-        val sharedInstallersRoot = releaseVersionRoot.resolve("installers")
 
         delete(releaseVersionRoot)
-        sharedInstallersRoot.mkdirs()
-        installer.copyTo(sharedInstallersRoot.resolve(installer.name), overwrite = true)
-        offlineInstallers.values.forEach { offlineInstaller ->
-            offlineInstaller.copyTo(sharedInstallersRoot.resolve(offlineInstaller.name), overwrite = true)
-        }
-        sharedInstallersRoot.resolve("SHA256SUMS").writeText(
-            (listOf(installer) + offlineInstallers.values.sortedBy { it.name })
-                .joinToString(System.lineSeparator(), postfix = System.lineSeparator()) {
-                sha256(it) + "  " + it.name
-            }
-        )
 
         publishedMinecraftVersions.forEach { minecraft ->
-            val releaseRoot = publishLayoutDir.dir("releases/nows/$nows/$minecraft").asFile
+            val releaseRoot = releaseVersionRoot.resolve(minecraft)
             val librariesRoot = releaseRoot.resolve("libraries")
-            val toolingRoot = releaseRoot.resolve("tooling")
             val artifactFiles = linkedMapOf<String, File>()
 
-            delete(releaseRoot)
             librariesRoot.mkdirs()
-            toolingRoot.mkdirs()
 
             val moduleArtifacts = publishedModuleArtifactsFor(minecraft)
             moduleArtifacts.forEach { (projectPath, relativePath) ->
@@ -653,20 +574,21 @@ val publishLayout by tasks.registering {
                 artifactFiles[relativePath] = target
             }
 
-            gradlePlugin.copyTo(toolingRoot.resolve(gradlePlugin.name), overwrite = true)
-
             val template = java.util.Properties()
             file("repos/NowsInstaller/install.properties.template").inputStream().use(template::load)
             template["nows.version"] = nows
             template["minecraft.version"] = minecraft
             val releaseBaseUrl = "${nowsReleaseBaseUrl.get()}/$nows/$minecraft"
             template["releaseBaseUrl"] = releaseBaseUrl
+
             moduleArtifacts.forEach { (projectPath, relativePath) ->
                 val index = publishedModuleArtifactIndex(projectPath, minecraft) ?: return@forEach
-                val artifactId = publishedModuleArtifactId(projectPath, minecraft)
-                template["artifact.$index.coordinate"] = "space.nows:$artifactId:$nows"
+                val coordinate = publicMavenModules.getValue(projectPath)
+                template["artifact.$index.coordinate"] = "${coordinate.groupId}:${coordinate.artifactId}:$nows"
                 template["artifact.$index.path"] = relativePath
+                template["artifact.$index.mavenUrl"] = "${nowsMavenBaseUrl.get().trimEnd('/')}/$relativePath"
             }
+
             val count = template.getProperty("artifact.count").toInt()
             for (index in 0 until count) {
                 val prefix = "artifact.$index."
@@ -708,12 +630,18 @@ val publishLayout by tasks.registering {
     }
 }
 
+tasks.register("checkLoader") {
+    group = "verification"
+    description = "Checks only Nows Loader modules owned by this repository."
+    dependsOn("forbidProductionReflection", "forbidDormantSharedTestContracts")
+    dependsOn(mavenPublishedProjectPaths.map { "$it:check" })
+}
+
 tasks.register("publishMavenLayout") {
     group = "nows"
-    description = "Publishes developer-facing Maven artifacts into .publishing/maven."
-    dependsOn("check")
+    description = "Publishes Nows Loader Maven artifacts into .publishing/maven."
+    dependsOn("checkLoader")
     dependsOn(mavenPublishedProjectPaths.map { "$it:publishAllPublicationsToPublishingMavenRepository" })
-    dependsOn(":repos:NowsGradlePlugin:publishAllPublicationsToPublishingMavenRepository")
 }
 
 tasks.register("prepareWorkspace") {
@@ -773,18 +701,12 @@ tasks.register("versionReport") {
         println("Nows version: ${nowsVersion.get()}")
         println("Default Minecraft version: ${minecraftVersion.get()}")
         println("Release base URL: ${nowsReleaseBaseUrl.get()}/${nowsVersion.get()}/${minecraftVersion.get()}")
-        println("Standalone NowsApiMod version: "
-                + providers.fileContents(layout.projectDirectory.file("repos/NowsApiMod/gradle.properties"))
-                    .asText.get().lineSequence()
-                    .firstOrNull { it.startsWith("api_mod_version=") }
-                    ?.substringAfter("=")
-                    .orEmpty())
     }
 }
 
 tasks.register("setNowsVersion") {
     group = "nows"
-    description = "Updates Nows version properties. Usage: ./gradlew setNowsVersion -Pnew_nows_version=0.5.0"
+    description = "Updates Loader version properties. Usage: ./gradlew setNowsVersion -Pnew_nows_version=12.0.0"
     doLast {
         val requested = providers.gradleProperty("new_nows_version").orNull
             ?: throw GradleException("Missing -Pnew_nows_version=<version>")
@@ -792,11 +714,7 @@ tasks.register("setNowsVersion") {
             "Invalid Nows version: $requested"
         }
         updateGradleProperty(file("gradle.properties"), "nows_version", requested)
-        val apiModProperties = file("repos/NowsApiMod/gradle.properties")
-        if (apiModProperties.isFile) {
-            updateGradleProperty(apiModProperties, "nows_version", requested)
-        }
-        println("Updated Nows version to $requested")
+        println("Updated Loader version to $requested")
     }
 }
 

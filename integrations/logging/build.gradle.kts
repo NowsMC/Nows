@@ -15,6 +15,6 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.jar { archiveBaseName.set("nows-integration-logging") }
+tasks.jar { archiveBaseName.set("logging") }
 
 tasks.test { useJUnitPlatform() }

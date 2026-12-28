@@ -12,6 +12,6 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.jar { archiveBaseName.set("nows-integration-network") }
+tasks.jar { archiveBaseName.set("network") }
 
 tasks.test { useJUnitPlatform() }

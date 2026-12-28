@@ -1,7 +1,7 @@
 plugins { `java-library` }
 
 tasks.jar {
-    archiveBaseName.set("nows-core")
+    archiveBaseName.set("core")
     manifest {
         attributes(
             "Implementation-Title" to "Nows Core",

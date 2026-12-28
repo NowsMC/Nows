@@ -27,5 +27,5 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.jar {
-    archiveBaseName.set("nows-mc-$minecraftVersion")
+    archiveBaseName.set("adapter-$minecraftVersion")
 }

@@ -65,7 +65,7 @@ tasks.processResources {
 }
 
 tasks.jar {
-    archiveBaseName.set("nows-runtime")
+    archiveBaseName.set("runtime")
     manifest {
         attributes(
             "Main-Class" to "space.nows.loader.runtime.NowsLauncher",

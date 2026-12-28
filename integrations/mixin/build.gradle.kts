@@ -17,6 +17,6 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.jar { archiveBaseName.set("nows-integration-mixin") }
+tasks.jar { archiveBaseName.set("mixin") }
 
 tasks.test { useJUnitPlatform() }
