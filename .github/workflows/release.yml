@@ -94,6 +94,14 @@ jobs:
           printf '%s' "${GPG_PRIVATE_KEY}" | gpg --batch --import
           gpg --batch --list-secret-keys "${GPG_KEY_ID}" >/dev/null
 
+          # Sign a test file the same way Gradle does, so a bad key or passphrase
+          # fails here in seconds and shows gpg's own error message.
+          if ! printf '%s' "${GPG_PASSPHRASE}" | gpg --batch --no-tty --passphrase-fd 0 \
+              --local-user "${GPG_KEY_ID}" --armor --detach-sign --output - gradle.properties >/dev/null; then
+            echo "::error::GPG test signing failed. See the gpg message above; check GPG_PASSPHRASE, GPG_KEY_ID and key expiry."
+            exit 1
+          fi
+
       - name: Build signed Loader Maven and release layouts
         shell: bash
         env:
