@@ -1,7 +1,7 @@
 ## 12.0.0
 
 - Started the 12.x public Loader release line after 0.11.0, retaining the existing codebase while giving the new release series a distinct major version.
-- Reorganized Loader Maven coordinates under `space.nows.modded`, with dedicated Minecraft and integration groups defined in `gradle/nows-maven.properties`.
+- Reorganized Loader Maven coordinates under `space.nows.nows-loader`, with dedicated Minecraft and integration groups defined in `gradle/nows-maven.properties`.
 - Centralized publication and release-manifest coordinates in one Maven catalog so POMs, repository paths and installer manifests are generated from the same definitions.
 - Limited Loader Maven publication to modules owned by this repository. Gradle Plugin, Remapper, Installer, NowsApiMod and MCreator Generator are no longer published as Loader artifacts and retain independent release cycles.
 - Changed release staging to generate Loader libraries, per-Minecraft install manifests and checksums without bundling tooling or Installer binaries.
