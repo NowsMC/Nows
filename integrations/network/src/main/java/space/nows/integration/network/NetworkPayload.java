@@ -23,7 +23,6 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Objects;
 
-/** Binary packet payload backed by Minecraft's Netty ByteBuf stack. */
 public final class NetworkPayload {
     private static final NetworkPayload EMPTY = new NetworkPayload(Unpooled.EMPTY_BUFFER.asReadOnly());
 

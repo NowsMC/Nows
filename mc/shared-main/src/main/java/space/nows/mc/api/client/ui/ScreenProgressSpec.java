@@ -20,7 +20,6 @@ import space.nows.mc.api.registry.ItemSpec;
 
 import java.util.Objects;
 
-/** Stable screen progress bar backed by two synced data slots. */
 public record ScreenProgressSpec(
         String name,
         int x,

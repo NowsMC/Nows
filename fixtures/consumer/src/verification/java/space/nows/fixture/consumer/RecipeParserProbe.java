@@ -2,10 +2,6 @@ package space.nows.fixture.consumer;
 
 import java.util.Optional;
 
-/**
- * Gives generated recipes to Minecraft's own parser. The entry point differs by version and one source has to compile
- * for every adapter, so it is found by reflection. This is verification code, not production code.
- */
 final class RecipeParserProbe {
     private RecipeParserProbe() {
     }

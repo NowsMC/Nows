@@ -19,10 +19,6 @@ package space.nows.integration.logging;
 import org.apache.logging.log4j.LogManager;
 import reactor.util.Logger;
 
-/**
- * Reactor logger over the Log4j 2 API. Minecraft before 1.17 ships Log4j 2 without an SLF4J binding, and this keeps
- * Nows output in the game's own log there instead of in a separate java.util.logging stream.
- */
 final class Log4j2Logger implements Logger {
     private final org.apache.logging.log4j.Logger delegate;
 

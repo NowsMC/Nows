@@ -30,7 +30,6 @@ import space.nows.mc.api.nbt.NbtCompound;
 import space.nows.mc.api.nbt.NbtList;
 import space.nows.mc.api.nbt.NbtValue;
 
-/** Version-backed helpers for common NBT reads and writes. */
 public interface NbtApi {
     byte END = 0;
     byte BYTE = 1;
@@ -54,7 +53,6 @@ public interface NbtApi {
 
     CompoundTag compound(NbtCompound value);
 
-
     ListTag list();
 
     default NbtList stableList() {
@@ -64,7 +62,6 @@ public interface NbtApi {
     ListTag list(NbtList value);
 
     Tag tag(NbtValue value);
-
 
     ByteTag byteTag(byte value);
 

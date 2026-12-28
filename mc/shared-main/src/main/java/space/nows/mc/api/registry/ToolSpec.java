@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable tool item facts translated by each Minecraft adapter. */
 public final class ToolSpec {
     private final ToolKind kind;
     private final ToolTier tier;

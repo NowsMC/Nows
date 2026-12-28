@@ -20,5 +20,4 @@ import space.nows.mc.api.McBlockPos;
 import space.nows.mc.api.McDirection;
 import space.nows.mc.api.McWorldSnapshot;
 
-/** Stable block event context. */
 public record BlockEventContext(McWorldSnapshot world, McBlockPos pos, String blockId, McDirection face) {}

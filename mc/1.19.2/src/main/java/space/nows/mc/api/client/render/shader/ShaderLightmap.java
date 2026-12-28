@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.client.render.shader;
 
-/** Stable access to Minecraft's packed block/sky light texture values. */
 public interface ShaderLightmap {
     int fullBright();
 

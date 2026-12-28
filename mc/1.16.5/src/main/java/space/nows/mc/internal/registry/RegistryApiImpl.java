@@ -221,7 +221,6 @@ public final class RegistryApiImpl implements RegistryApi {
         return new BlockEntry(block, registerBlockItem(itemSpec.id(), block, properties -> applyItemSpec(properties, itemSpec)));
     }
 
-
     public ItemStack itemStack(ItemStackSpec spec) {
         return new ItemStack(getItem(spec.itemId()), spec.count());
     }
@@ -628,7 +627,6 @@ public final class RegistryApiImpl implements RegistryApi {
         T configured = configure.apply(value);
         return configured == null ? value : configured;
     }
-
 
     private static final class SimpleNowsMobEffect extends MobEffect {
         private SimpleNowsMobEffect(MobEffectCategory category, int color) {

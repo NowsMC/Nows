@@ -26,7 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Immutable slot layout for one displayed recipe. */
 public record RecipeViewerLayout(List<RecipeViewerSlot> slots) {
     public RecipeViewerLayout {
         slots = List.copyOf(slots);

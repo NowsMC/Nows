@@ -18,7 +18,6 @@ package space.nows.mc.api.registry;
 
 import java.util.List;
 
-/** Stable data-generation tag description. */
 public record TagSpec(TagTarget target, String id, List<String> values) {
     public TagSpec {
         if (target == null) {

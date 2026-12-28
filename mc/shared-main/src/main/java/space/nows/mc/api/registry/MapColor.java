@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable map-color intent for generated blocks. */
 public enum MapColor {
     NONE,
     STONE,

@@ -16,5 +16,4 @@
 
 package space.nows.mc.api.event;
 
-/** Stable server tick context for generated server procedures. */
 public record ServerTickContext(int playerCount, int maxPlayers, long tickCount) {}

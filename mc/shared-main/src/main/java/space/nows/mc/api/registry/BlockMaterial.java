@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable Nows block material categories, translated by each Minecraft version module. */
 public enum BlockMaterial {
     AIR,
     PLANT,

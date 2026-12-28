@@ -20,7 +20,6 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 
-/** Stable 1.20.1 rendering/shader entrypoint owned by Nows. */
 public interface ShaderApi {
     ShaderEnvironment environment();
 

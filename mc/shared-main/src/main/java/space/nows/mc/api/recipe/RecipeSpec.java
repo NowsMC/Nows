@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Stable recipe description for generator/datagen code. */
 public final class RecipeSpec {
     private final RecipeKind kind;
     private final String id;

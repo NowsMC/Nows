@@ -22,12 +22,6 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-/**
- * Stable category description for mods that already have JEI-style recipe categories.
- *
- * <p>The icon is resolved when it is read. Newer Minecraft versions cannot build an {@link ItemStack} before a
- * world is joined, so a category registered during mod initialization must not need one yet.</p>
- */
 public record RecipeViewerCategory<T>(
         String id,
         Class<T> recipeClass,
@@ -45,7 +39,6 @@ public record RecipeViewerCategory<T>(
         Objects.requireNonNull(layoutFactory, "layoutFactory");
     }
 
-    /** Keeps the original constructor for callers that already hold a native icon. */
     public RecipeViewerCategory(
             String id,
             Class<T> recipeClass,

@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/** Stable command execution context independent of Brigadier and CommandSourceStack. */
 public record CommandExecutionContext(
         String sourceName,
         int permissionLevel,

@@ -22,7 +22,6 @@ import space.nows.platform.core.mod.ModContainer;
 import java.io.IOException;
 import java.util.List;
 
-/** Minecraft-version policy stays outside core because it is expected to evolve. */
 public final class MinecraftCompatibility {
     private MinecraftCompatibility() {}
 

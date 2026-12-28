@@ -35,10 +35,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Stable class-loading kernel. Integration-specific parent-first packages are
- * configured by runtime composition rather than hard-coded here.
- */
 public final class NowsClassLoader extends URLClassLoader {
     static { registerAsParallelCapable(); }
 
@@ -82,11 +78,6 @@ public final class NowsClassLoader extends URLClassLoader {
         }
     }
 
-    /**
-     * Closes the loader and evicts its jars from the JVM-wide jar URL cache. Reading class bytes through
-     * {@code jar:} URLs opens cached {@link java.util.jar.JarFile}s that {@link URLClassLoader#close()} does
-     * not own, and a jar that stays open cannot be deleted on Windows.
-     */
     @Override
     public void close() throws IOException {
         if (!closed.compareAndSet(false, true)) {

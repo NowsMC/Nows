@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.client.render.shader;
 
-/** Common shader vertex formats exposed without requiring mod code to import Minecraft constants. */
 public enum ShaderVertexFormat {
     POSITION,
     POSITION_COLOR,

@@ -19,5 +19,4 @@ package space.nows.mc.api.event;
 import space.nows.mc.api.McEntitySnapshot;
 import space.nows.mc.api.McWorldSnapshot;
 
-/** Stable entity event context. */
 public record EntityEventContext(McEntitySnapshot entity, McWorldSnapshot world) {}

@@ -21,7 +21,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** Converts stable Nows item stack values to this adapter's native item stack. */
 public final class NativeItemStackBridge {
     private NativeItemStackBridge() {
     }

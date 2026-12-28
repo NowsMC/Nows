@@ -21,11 +21,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Small typed service registry that keeps optional integrations out of nows-core.
- * GEB, Mixin helpers and future systems are exposed through this registry instead
- * of becoming hard dependencies of the stable API.
- */
 public final class NowsServices {
     private final Map<Class<?>, Object> services = new ConcurrentHashMap<>();
 

@@ -20,7 +20,6 @@ import net.minecraft.client.KeyMapping;
 
 import java.util.Objects;
 
-/** Registered key mapping plus its stable Nows metadata. */
 public record KeybindRegistration(
         String id,
         String category,

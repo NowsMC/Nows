@@ -28,7 +28,6 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 
-/** Validates dependency metadata and returns a deterministic load order. */
 public final class ModDependencyResolver {
     private ModDependencyResolver() {
     }

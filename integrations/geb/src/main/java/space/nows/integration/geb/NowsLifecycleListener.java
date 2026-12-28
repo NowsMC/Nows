@@ -25,7 +25,6 @@ import space.nows.integration.geb.event.NowsModEntrypointCompletedEvent;
 import space.nows.integration.geb.event.NowsModEntrypointStartingEvent;
 import space.nows.integration.geb.event.NowsRegisterEvent;
 
-/** Listener interface for Nows-owned lifecycle events. */
 public interface NowsLifecycleListener extends IListener {
     default void onNowsBootstrapReady(NowsBootstrapReadyEvent event) {
     }

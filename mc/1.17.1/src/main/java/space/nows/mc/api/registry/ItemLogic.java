@@ -20,7 +20,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.context.UseOnContext;
 
-/** Common item behavior hooks for simple custom items. */
 public interface ItemLogic {
     default InteractionResult useOn(UseOnContext context) {
         return InteractionResult.PASS;

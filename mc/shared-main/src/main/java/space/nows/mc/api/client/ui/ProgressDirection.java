@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.client.ui;
 
-/** Direction used when a progress texture is filled. */
 public enum ProgressDirection {
     LEFT_TO_RIGHT,
     RIGHT_TO_LEFT,

@@ -31,7 +31,6 @@ import space.nows.mc.api.recipe.RecipeViewerApi;
 import space.nows.mc.api.registry.RegistryApi;
 import space.nows.mc.api.text.TextApi;
 
-/** Entry point for Minecraft-version-backed Nows APIs. */
 public final class MinecraftApi {
     private MinecraftApi() {}
 

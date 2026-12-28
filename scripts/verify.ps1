@@ -1,48 +1,24 @@
 #Requires -Version 7.0
-<#
-.SYNOPSIS
-Builds Nows, inspects the artifacts and starts every Minecraft adapter on the real client with a consumer mod.
 
-.DESCRIPTION
-One gate for "the loader starts and an outside mod can use the API". Per adapter it checks:
-  1. build and check pass (Gradle);
-  2. artifacts: policy and mixin configs, service files, no doubled or unremapped classes, and no stale jar;
-  3. the consumer fixture (fixtures/consumer) builds through the Gradle plugin and its jar is well formed;
-  4. the real client starts, reaches the main menu, and the fixture reports a result for every API it covers;
-  5. the full log has no failure pattern, except the narrow client-launch allowlist below;
-  6. startup time against a baseline, and the same API results on every adapter.
-It exits non-zero on any failure, a missing summary line, a hang, a failure-pattern hit or a stale jar.
-
-Needs network access for Mojang's launcher metadata, libraries and assets (cached under .nows/smoke) and a display
-for the client window. Launching is implemented for Windows x64.
-
-.EXAMPLE
-pwsh scripts/verify.ps1 -JdkRoots G:\Java
-
-.EXAMPLE
-pwsh scripts/verify.ps1 -Versions 1.20.1,26.2 -SkipGradle -BaselineFile baseline.json
-#>
 [CmdletBinding()]
 param(
     [string[]] $Versions,
     [string] $RepoRoot = (Split-Path $PSScriptRoot -Parent),
-    # JDK used to run Gradle. The build compiles with a Java 25 toolchain, so this must be Java 25 or newer.
+
     [string] $GradleJdk = $env:JAVA_HOME,
-    # Folders that contain JDK installs. Each adapter is launched with the Java version Mojang requires (minimum 17).
+
     [string[]] $JdkRoots = @(),
     [int] $LaunchTimeoutSec = 300,
-    # JSON map of adapter to seconds until the main menu, from an earlier run. Fails when startup is much slower.
-    # JSON from an earlier run of this script (-WriteBaselineFile) on the ref to compare against.
+
     [string] $BaselineFile,
     [string] $WriteBaselineFile,
-    # Main menu launches per adapter whose median is compared. A median slower than baseline times this fails.
+
     [int] $StartupRuns = 5,
     [double] $MaxSlowdown = 1.15,
-    # Git ref whose public API is compared with this checkout. A removed or changed signature fails unless it is listed
-    # in scripts/api-changes.txt. Additions are printed.
+
     [string] $ApiBaseRef,
     [string] $AcceptedApiChangesFile = (Join-Path $PSScriptRoot 'api-changes.txt'),
-    # Start the game without the consumer fixture. Used to measure a baseline on a ref that has no fixture.
+
     [switch] $NoMod,
     [switch] $SkipGradle
 )
@@ -55,7 +31,6 @@ $failures = [System.Collections.Generic.List[string]]::new()
 function Fail([string] $scope, [string] $message) { $failures.Add("[$scope] $message"); Write-Host "FAIL [$scope] $message" -ForegroundColor Red }
 function Pass([string] $scope, [string] $message) { Write-Host "ok   [$scope] $message" }
 
-# `pwsh -File` passes "-Versions a,b" as one string, so split list parameters here.
 $Versions = @($Versions | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $JdkRoots = @($JdkRoots | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $RepoRoot = (Resolve-Path $RepoRoot).Path
@@ -69,7 +44,6 @@ if (-not $Versions) {
 }
 $nowsVersion = (Select-String -Path (Join-Path $RepoRoot 'gradle.properties') -Pattern '^nows_version=(.+)$').Matches[0].Groups[1].Value.Trim()
 
-# ---- JDKs ---------------------------------------------------------------------------------------------------------
 $jdks = @{}
 $candidates = @($GradleJdk) + @($JdkRoots | ForEach-Object { Get-ChildItem $_ -Directory | ForEach-Object FullName })
 foreach ($dir in $candidates | Where-Object { $_ }) {
@@ -84,7 +58,6 @@ if (-not $GradleJdk -or -not $jdks.ContainsKey(25)) {
 }
 $toolchainPaths = ($jdks.Values | Select-Object -Unique) -join ','
 
-# ---- 1. Gradle ----------------------------------------------------------------------------------------------------
 $gradlew = Join-Path $RepoRoot ($IsWindows ? 'gradlew.bat' : 'gradlew')
 function Invoke-Gradle([string[]] $arguments) {
     $env:JAVA_HOME = $GradleJdk
@@ -99,10 +72,10 @@ if (-not $SkipGradle) {
     }
     Pass 'gradle' 'build and check passed'
 } else {
-    # Without a build in this run, the jars on disk are only trustworthy if Gradle has nothing left to rebuild.
+
     $output = Invoke-Gradle @('-p', $RepoRoot, 'jar')
     if ($LASTEXITCODE -ne 0) { $output | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }; Fail 'gradle' 'jar failed'; exit 1 }
-    # Only the jars this script launches with count. The Gradle plugin's own included build also runs jar.
+
     $launched = @(@('core', 'minecraft', 'runtime', 'integrations:kdl', 'integrations:geb', 'integrations:logging',
             'integrations:network', 'integrations:mixin') + @($Versions | ForEach-Object { "mc:$_" }) | ForEach-Object { "> Task :${_}:jar" })
     $rebuilt = @($output | Where-Object { $launched -contains $_.Trim() })
@@ -110,7 +83,6 @@ if (-not $SkipGradle) {
     if ($rebuilt.Count -eq 0) { Pass 'gradle' 'no launched jar had to be rebuilt, the jars on disk match the sources' }
 }
 
-# Gradle init script that prints the runtime classpath the way the installer lays it out.
 $initScript = Join-Path $WorkDir 'classpath.init.gradle'
 Set-Content $initScript @'
 allprojects {
@@ -138,10 +110,9 @@ $cpFile = Join-Path $WorkDir 'nows-classpath.txt'
 Remove-Item $cpFile -ErrorAction SilentlyContinue
 $output = Invoke-Gradle @('-q', '-p', $RepoRoot, '-I', $initScript, ':runtime:printNowsLaunchClasspath', "-Dnows.cpOut=$cpFile")
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $cpFile)) { $output | Select-Object -Last 30 | ForEach-Object { Write-Host $_ }; Fail 'gradle' 'could not resolve the runtime classpath'; exit 1 }
-# Minecraft owns these. Nows does not ship them, so they must not shadow the game's copies.
+
 $nowsClasspath = Get-Content $cpFile | Where-Object { $_ -and $_ -notmatch '[\\/](gson|jspecify|processor|javapoet|error_prone|jakarta)[^\\/]*\.jar$' }
 
-# ---- 2. Artifact checks -------------------------------------------------------------------------------------------
 function Get-JarEntries([string] $jar) {
     $zip = [IO.Compression.ZipFile]::OpenRead($jar)
     try { return @($zip.Entries | ForEach-Object FullName) } finally { $zip.Dispose() }
@@ -155,7 +126,7 @@ function Read-JarText([string] $jar, [string] $entry) {
         try { return $reader.ReadToEnd() } finally { $reader.Dispose() }
     } finally { $zip.Dispose() }
 }
-# The jar of the current version only. Jars of earlier versions stay in build/libs and must never be picked up.
+
 function Get-BuiltJar([string] $moduleDir, [string] $prefix) {
     Get-ChildItem (Join-Path $RepoRoot "$moduleDir\build\libs") -Filter "$prefix-$nowsVersion.jar" -ErrorAction SilentlyContinue |
         Select-Object -First 1
@@ -178,7 +149,6 @@ function Test-Artifacts([string] $version) {
     }
     $jars = @($adapterJar) + $moduleJars
 
-    # Policy and mixin configs.
     $minecraftJar = Get-BuiltJar 'minecraft' 'minecraft'
     $policy = Read-JarText $minecraftJar.FullName "META-INF/nows/mc/$version/nows-minecraft.properties"
     $adapterEntries = Get-JarEntries $adapterJar.FullName
@@ -200,7 +170,6 @@ function Test-Artifacts([string] $version) {
         if ($adapterEntries -notcontains $required) { Fail $scope "$required is missing from the adapter jar" }
     }
 
-    # Service files must name classes that exist in the same jar. Nows classes must live in exactly one jar.
     $owners = @{}
     foreach ($jar in $jars) {
         $entries = Get-JarEntries $jar.FullName
@@ -215,7 +184,6 @@ function Test-Artifacts([string] $version) {
         }
     }
 
-    # No intermediary or SRG names: the game runs with Mojang names.
     $zip = [IO.Compression.ZipFile]::OpenRead($adapterJar.FullName)
     try {
         $bad = 0
@@ -243,13 +211,8 @@ function Test-FixtureJar([string] $version, [string] $jarPath) {
     Pass $scope 'metadata expanded, entrypoint and listener classes present, no bundled Nows classes'
 }
 
-# ---- 3. Launch ----------------------------------------------------------------------------------------------------
 $FailurePattern = 'Exception|Error|FATAL|NoClassDefFoundError|ClassNotFoundException|NoSuchMethodError|NoSuchFieldError|AbstractMethodError|LinkageError|IncompatibleClassChangeError|UnsupportedClassVersionError|Mixin apply failed|InvalidMixinException|MixinTransformerError|mixin target not found|refmap|missing or incompatible|failed to load|could not load|was not found|unknown registry|duplicate registration|ServiceConfigurationError|crash report'
 
-# Log entries that every client launch with the dummy token '--accessToken 0' produces. They come from Mojang's online
-# services code, not from Nows, and were reproduced on unmodified main (see the baseline run in the pull request).
-# An entry is allowed only when its first line matches exactly and every other line that matches the failure pattern
-# is one of the listed exception lines or a stack frame inside com.mojang.authlib or com.mojang.realmsclient.
 $ExpectedClientLaunchEntries = @(
     @{ Level = 'ERROR'; Message = '^Failed to verify authentication$' },
     @{ Level = 'ERROR'; Message = '^Failed to fetch user properties$' },
@@ -323,13 +286,12 @@ function Test-LibraryRules($rules) {
 
 $MenuMarkers = @('Invoking Minecraft main class', 'Mixin applied: .*TitleScreenMixin', 'Sound engine started')
 
-# Metadata, libraries, natives and assets are resolved once per version, not on every launch.
 $PreparedLaunch = @{}
 function Resolve-LaunchInputs([string] $version) {
     $scope = "launch $version"
     if (-not $IsWindows) { Fail $scope 'launching is implemented for Windows x64 only'; return $null }
     $meta = Get-MojangMetadata $version
-    $need = [Math]::Max(17, [int]$meta.javaVersion.majorVersion)   # the Nows runtime is compiled for Java 17
+    $need = [Math]::Max(17, [int]$meta.javaVersion.majorVersion)
     if (-not $jdks.ContainsKey($need)) { Fail $scope "needs a Java $need JDK in -JdkRoots"; return $null }
     $java = Join-Path $jdks[$need] ($IsWindows ? 'bin\java.exe' : 'bin/java')
 
@@ -425,9 +387,8 @@ function Wait-ForMarkers($launch, [string[]] $markers) {
     @{ Ok = $false; Reason = "timed out after ${LaunchTimeoutSec}s (hang), missing: $((@($markers | Where-Object { (Read-AllLogs $launch) -notmatch $_ })) -join '; ')"; MenuSeconds = $menuSeconds }
 }
 
-# The fixture's own areas that need a loaded world are reported as not exercised. Anything else must pass.
 $AlwaysNotExercised = @('networking.transport', 'players.current', 'events.serverTick', 'events.levelTick', 'registry.blockEntityAndMenu')
-$NotExercisedFrom26 = @('registry.itemStack', 'registry.blockItemStack', 'recipeViewer.catalystStack', 'datagen.recipeAccepted')   # item components bind on world join
+$NotExercisedFrom26 = @('registry.itemStack', 'registry.blockItemStack', 'recipeViewer.catalystStack', 'datagen.recipeAccepted')
 
 function Get-PublicSignatures([string] $jar) {
     $classes = @(Get-JarEntries $jar | Where-Object { $_ -like '*.class' -and $_ -notmatch '/internal/|module-info|package-info' } |
@@ -438,8 +399,6 @@ function Get-PublicSignatures([string] $jar) {
     [System.Collections.Generic.HashSet[string]]::new([string[]]@($lines))
 }
 
-# Builds $ref in a temporary worktree and compares the public signatures of every module jar. A removed or changed
-# signature fails unless scripts/api-changes.txt lists it as "<jar prefix>: <signature>". Additions are only printed.
 function Test-PublicApi([string] $ref) {
     $scope = "api vs $ref"
     $baseDir = Join-Path $WorkDir 'api-base'
@@ -458,11 +417,10 @@ function Test-PublicApi([string] $ref) {
     try {
         foreach ($link in $links) {
             $path = Join-Path $baseDir $link
-            if (Test-Path $path) { Remove-Item $path -Recurse -Force }   # an empty folder left by the submodule entry
+            if (Test-Path $path) { Remove-Item $path -Recurse -Force }
             New-Item -ItemType Junction -Path $path -Target (Join-Path $RepoRoot $link) | Out-Null
         }
-        # The prepared Minecraft jars depend on the Minecraft version, not on Nows. Reuse them instead of downloading
-        # every client again, which also keeps this stage independent of Mojang's servers.
+
         foreach ($prepared in Get-ChildItem (Join-Path $RepoRoot 'mc') -Directory -ErrorAction SilentlyContinue |
                 ForEach-Object { Get-ChildItem (Join-Path $_.FullName 'build\nows\minecraft') -Directory -ErrorAction SilentlyContinue }) {
             $target = Join-Path $baseDir ($prepared.FullName.Substring($RepoRoot.Length).TrimStart('\', '/'))
@@ -497,7 +455,7 @@ function Test-PublicApi([string] $ref) {
     }
 }
 
-$NativeCrashExitCodes = @(-1073741819, 139)   # access violation on Windows, SIGSEGV elsewhere
+$NativeCrashExitCodes = @(-1073741819, 139)
 $retries = [System.Collections.Generic.List[string]]::new()
 
 function Measure-Startup([string] $version, [int] $runs) {
@@ -517,7 +475,7 @@ function Measure-Startup([string] $version, [int] $runs) {
     @{ median = [Math]::Round($median, 2); samples = $sorted }
 }
 
-$results = @{}      # adapter -> api -> status
+$results = @{}
 $startup = @{}
 foreach ($version in $Versions) {
     $scope = "adapter $version"
@@ -534,9 +492,6 @@ foreach ($version in $Versions) {
         Test-FixtureJar $version $modJar.FullName
     }
 
-    # One launch is repeated, once, and only when the JVM itself dies with an access violation before the markers
-    # appear. That signature was seen on 1.18.2 about once in 100 launches and is not tied to Nows code. The retry is
-    # printed and listed in the summary, and a second crash fails.
     $launch = $null
     $wait = $null
     $attempt = 0
@@ -566,7 +521,6 @@ foreach ($version in $Versions) {
     $text = Read-AllLogs $launch
     if ($text -notmatch [regex]::Escape("adapter-$version-$nowsVersion.jar")) { Fail $scope "the log does not show the adapter jar that was just built ($($launch.AdapterJar.Name)) being loaded" }
 
-    # Failure patterns over the complete logs, crash reports and JVM crash files.
     $logFiles = @($launch.Stdout, $launch.Stderr, (Join-Path $launch.Game 'logs\latest.log')) +
         @(Get-ChildItem (Join-Path $launch.Game 'crash-reports') -File -ErrorAction SilentlyContinue | ForEach-Object FullName) +
         @(Get-ChildItem $WorkDir -Filter "hs_err_${version}_*.log" -ErrorAction SilentlyContinue | ForEach-Object FullName)
@@ -581,7 +535,6 @@ foreach ($version in $Versions) {
     if ($hits -eq 0) { Pass $scope "failure-pattern scan found nothing outside the dummy-token allowlist (allowlisted entries seen: $($allowedSeen.Count))" }
     foreach ($seen in $allowedSeen) { Write-Host "     allowlisted: $seen" }
 
-    # Fixture results.
     if (-not $NoMod) {
         $resultFile = Join-Path $launch.Game 'nows-fixture-results.txt'
         if (-not (Test-Path $resultFile)) { Fail $scope 'the fixture wrote no results file'; continue }
@@ -601,7 +554,6 @@ foreach ($version in $Versions) {
         $results[$version] = $map
     }
 
-    # Timing runs start the game without the consumer mod, so they compare with a baseline taken the same way.
     if ($StartupRuns -gt 0) {
         $measured = Measure-Startup $version $StartupRuns
         if ($measured) {
@@ -611,7 +563,6 @@ foreach ($version in $Versions) {
     }
 }
 
-# ---- 4. Startup time and parity -----------------------------------------------------------------------------------
 if ($BaselineFile) {
     $baseline = Get-Content $BaselineFile -Raw | ConvertFrom-Json -AsHashtable
     foreach ($version in $startup.Keys | Sort-Object) {
@@ -630,7 +581,7 @@ if ($results.Count -gt 1) {
     foreach ($api in $apis) {
         $statuses = @($results.Keys | Sort-Object | ForEach-Object { "$_=$(if ($results[$_].ContainsKey($api)) { $results[$_][$api] } else { 'MISSING' })" })
         $distinct = @($statuses | ForEach-Object { $_.Split('=')[1] } | Sort-Object -Unique)
-        $expectedSplit = $NotExercisedFrom26 -contains $api   # the one legitimate difference between adapters
+        $expectedSplit = $NotExercisedFrom26 -contains $api
         if ($distinct.Count -gt 1 -and -not $expectedSplit) { Fail 'parity' "$api differs between adapters: $($statuses -join ' ')" }
     }
     if (-not @($failures | Where-Object { $_.StartsWith('[parity]') })) { Pass 'parity' "$($apis.Count) APIs behave the same on $($results.Count) adapters" }

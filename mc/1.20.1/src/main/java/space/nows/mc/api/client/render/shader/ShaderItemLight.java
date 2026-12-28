@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.client.render.shader;
 
-/** Stable item-held light value for shader integrations. */
 public record ShaderItemLight(int emission, float red, float green, float blue) {
     public static final ShaderItemLight NONE = new ShaderItemLight(0, 1.0F, 1.0F, 1.0F);
 

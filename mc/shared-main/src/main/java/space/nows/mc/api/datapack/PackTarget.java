@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.datapack;
 
-/** Stable Nows pack target translated to Minecraft PackType by each adapter. */
 public enum PackTarget {
     CLIENT_RESOURCES,
     SERVER_DATA

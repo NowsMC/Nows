@@ -23,10 +23,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import space.nows.mc.internal.ClientHooks;
 
-/**
- * Opens the window in which mods can use the registries. Minecraft 1.17 does not freeze them, so the end of
- * Bootstrap.bootStrap is the first point after the vanilla content exists.
- */
 @Mixin(value = Bootstrap.class, remap = false)
 public abstract class BootstrapMixin {
     @Inject(method = "bootStrap", at = @At("TAIL"), remap = false)

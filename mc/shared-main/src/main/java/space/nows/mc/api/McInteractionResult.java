@@ -16,7 +16,6 @@
 
 package space.nows.mc.api;
 
-/** Stable result for item/block/entity interactions. */
 public enum McInteractionResult {
     SUCCESS,
     CONSUME,

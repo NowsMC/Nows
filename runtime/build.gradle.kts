@@ -12,8 +12,6 @@ val jetbrainsAnnotationsVersion = providers.gradleProperty("jetbrains_annotation
 val nowsVersion = providers.gradleProperty("nows_version")
 val kdl4jCoordinate = "com.github.kdl-org:kdl4j:v${kdl4jVersion.get()}"
 
-// This configuration is only for the optional future single-JAR distribution.
-// It intentionally omits Minecraft-owned Log4j2/SLF4J/Gson/Guava/JSpecify.
 val allJarLibraries by configurations.creating {
     isCanBeConsumed = false
     isCanBeResolved = true
@@ -76,8 +74,6 @@ tasks.jar {
     }
 }
 
-// Optional monolithic distribution. Normal installation intentionally uses
-// modular jars so volatile integrations can be replaced independently.
 val internalModules = listOf(
     ":core",
     ":minecraft",

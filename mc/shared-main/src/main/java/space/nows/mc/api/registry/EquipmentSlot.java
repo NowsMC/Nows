@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable equipment slot names. */
 public enum EquipmentSlot {
     HEAD,
     CHEST,

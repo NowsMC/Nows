@@ -22,7 +22,6 @@ import java.util.Objects;
 
 import space.nows.mc.api.registry.ItemSpec;
 
-/** Stable set of data mutations for generated item/entity/block-entity code. */
 public final class McDataPatch {
     private final List<McDataComponent> set;
     private final List<String> remove;

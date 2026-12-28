@@ -18,7 +18,6 @@ package space.nows.integration.network;
 
 import java.util.Locale;
 
-/** Namespaced network channel id such as {@code example:sync}. */
 public record NetworkChannelId(String namespace, String path) {
     private static final String PART_PATTERN = "[a-z0-9_.-]+";
 

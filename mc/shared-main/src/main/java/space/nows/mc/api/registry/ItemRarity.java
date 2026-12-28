@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable item rarity names. */
 public enum ItemRarity {
     COMMON,
     UNCOMMON,

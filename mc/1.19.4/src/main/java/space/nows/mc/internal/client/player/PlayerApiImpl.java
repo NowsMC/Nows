@@ -215,7 +215,6 @@ public final class PlayerApiImpl implements PlayerApi {
         return requireCurrent().getInventory().add(item);
     }
 
-
     public boolean addItem(ItemStackSpec item) {
         return addItem(itemStack(item));
     }
@@ -224,7 +223,6 @@ public final class PlayerApiImpl implements PlayerApi {
     public void setInventoryItem(int slot, ItemStack item) {
         requireCurrent().getInventory().setItem(slot, item);
     }
-
 
     public void setInventoryItem(int slot, ItemStackSpec item) {
         setInventoryItem(slot, itemStack(item));

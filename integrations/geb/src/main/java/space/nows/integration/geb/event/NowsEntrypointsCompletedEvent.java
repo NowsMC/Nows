@@ -19,6 +19,5 @@ package space.nows.integration.geb.event;
 import foo.zaaarf.geb.api.IEvent;
 import space.nows.platform.api.NowsContext;
 
-/** Fired after all Nows mod entrypoints have run. */
 public record NowsEntrypointsCompletedEvent(NowsContext context, int count) implements IEvent {
 }

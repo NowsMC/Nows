@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable broad collision/selection-shape intent for generated blocks. */
 public enum BlockShapeSpec {
     FULL_CUBE,
     EMPTY,

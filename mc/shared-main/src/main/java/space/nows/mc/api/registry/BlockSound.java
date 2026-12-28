@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable block sound groups used by generated block specs. */
 public enum BlockSound {
     STONE,
     WOOD,

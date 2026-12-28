@@ -22,7 +22,6 @@ B2_KEY_ID=""
 B2_KEY_NAME=""
 B2_APPLICATION_KEY=""
 
-# Parse only the three expected values. Do not source .env as shell code.
 while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%$'\r'}"
     [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue

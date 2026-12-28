@@ -48,7 +48,6 @@ import space.nows.mc.internal.text.TextApiImpl;
 
 import java.nio.file.Path;
 
-/** Installs Minecraft-version-backed services into the loader context. */
 public final class MinecraftIntegration {
     private MinecraftIntegration() {}
 

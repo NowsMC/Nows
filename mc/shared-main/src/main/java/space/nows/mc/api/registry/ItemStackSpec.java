@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable item stack request translated to Minecraft ItemStack by each registry/player adapter. */
 public record ItemStackSpec(String itemId, int count) {
     public ItemStackSpec {
         ItemSpec.requireId(itemId);

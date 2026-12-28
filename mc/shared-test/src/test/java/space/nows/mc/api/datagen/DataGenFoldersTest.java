@@ -12,10 +12,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-/**
- * Minecraft renamed its data pack folders in 1.21 (recipes to recipe, tags/items to tags/item and so on). The vanilla
- * data on the test classpath says which names this adapter's Minecraft reads, and generated files must use them.
- */
 class DataGenFoldersTest {
     private final List<String> written = new ArrayList<>();
     private final DataGen dataGen = new DataGen() {
@@ -45,7 +41,6 @@ class DataGenFoldersTest {
         }
     };
 
-    /** Returns the folder that holds the given vanilla file, trying the old plural name first. */
     private static String vanillaFolder(String parent, String plural, String singular, String file) {
         boolean oldNames = DataGenFoldersTest.class.getResource("/data/minecraft/" + parent + plural + "/" + file) != null;
         boolean newNames = DataGenFoldersTest.class.getResource("/data/minecraft/" + parent + singular + "/" + file) != null;

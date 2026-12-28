@@ -19,7 +19,6 @@ package space.nows.mc.api.nbt;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Stable list NBT data that can be translated to a version-specific Minecraft ListTag. */
 public final class NbtList {
     private final List<NbtValue> values = new ArrayList<>();
 

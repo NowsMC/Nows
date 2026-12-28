@@ -56,17 +56,12 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Calls the documented Nows API the way an outside mod would and asserts an observable result for each call.
- * The same source is compiled for every adapter, so it only uses Nows-owned types in its own signatures.
- */
 public final class ConsumerFixture implements ModInitializer {
     static final String ID = "nows_consumer_fixture";
     private static final String CHANNEL = ID + ":main";
     private static final int FINALIZE_AFTER_TICKS = 400;
     private static final int FINALIZE_HARD_LIMIT_TICKS = 3000;
 
-    /** Areas that cannot be exercised from the main menu. They are reported, never silently dropped. */
     private static final Map<String, String> NOT_EXERCISABLE = Map.of(
             "networking.transport", "no adapter installs a NetworkTransport, so send() cannot deliver to another side",
             "players.current", "needs a loaded world",
@@ -74,7 +69,6 @@ public final class ConsumerFixture implements ModInitializer {
             "events.levelTick", "needs a running integrated server",
             "registry.blockEntityAndMenu", "needs native block entity and menu classes that differ per Minecraft version");
 
-    /** Every API area this fixture is responsible for. A catalogue entry with no result is a failure. */
     private static final List<String> CATALOGUE = List.of(
             "metadata.descriptor", "lifecycle.entrypointWindow", "lifecycle.listener", "lifecycle.minecraftStarting", "config.files",
             "values.ids", "values.geometry", "text.component", "nbt.roundtrip",
@@ -174,7 +168,7 @@ public final class ConsumerFixture implements ModInitializer {
             eq("absent key uses default", "dflt", nbt.getString(nbt.compound(source), "absent", "dflt"));
             return "7 typed fields, nested compound and list";
         });
-        // Registration is what a mod does in its entrypoint. Observation happens after Minecraft bootstrapped.
+
         Object[] widget = new Object[1];
         staged("registry.item", () -> {
             widget[0] = MinecraftApi.registries(ctx).registerItem(
@@ -236,8 +230,7 @@ public final class ConsumerFixture implements ModInitializer {
             eq("registration recorded", true, commands.registrations().size() >= 1);
             return "registered in entrypoint";
         }, () -> {
-            // A real CommandSourceStack cannot be built without version-specific constructors, so assert the
-            // Brigadier tree that the adapter produced instead of running the command.
+
             CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
             MinecraftApi.commands(ctx).applyTo(dispatcher);
             eq("literal present in dispatcher", true, dispatcher.getRoot().getChild("nows_fixture") != null);
@@ -385,8 +378,7 @@ public final class ConsumerFixture implements ModInitializer {
         GameEvents events = MinecraftApi.events(ctx);
         events.clientTick(() -> {
             int tick = TICKS.incrementAndGet();
-            // Native item stacks need data components that newer versions bind only after resources loaded,
-            // so observation waits for the title screen.
+
             if (titleScreenSeen && !laterRan) {
                 laterRan = true;
                 for (Runnable later : LATER) {
@@ -399,7 +391,7 @@ public final class ConsumerFixture implements ModInitializer {
                     return "title=Fixture Settings";
                 });
             }
-            // Wait for the title screen (resource loading time varies), but never past the hard limit.
+
             if (((tick >= FINALIZE_AFTER_TICKS && titleScreenSeen) || tick >= FINALIZE_HARD_LIMIT_TICKS) && !finished) {
                 finish();
             }
@@ -443,7 +435,7 @@ public final class ConsumerFixture implements ModInitializer {
             } else if (result.startsWith("NOT_EXERCISED")) {
                 notExercised++;
             } else {
-                fail++; // FAIL and SKIPPED both count against the run
+                fail++;
             }
             lines.add("NOWS_FIXTURE api=" + api + " adapter=" + adapter + " " + result);
         }
@@ -465,10 +457,6 @@ public final class ConsumerFixture implements ModInitializer {
 
     private static final List<Runnable> LATER = new ArrayList<>();
 
-    /**
-     * Observes a native item stack once the main menu is up. Newer Minecraft versions bind item data components
-     * only when a world is joined, so only that exact error is reported as not exercisable. Anything else fails.
-     */
     private static void stackObservation(String api, Check check) {
         if (skippedByRequest(api)) {
             RESULTS.put(api, "SKIPPED requested with -Dnows.fixture.skip");
@@ -487,7 +475,6 @@ public final class ConsumerFixture implements ModInitializer {
         });
     }
 
-    /** Runs {@code entry} now, as a mod entrypoint would, and {@code later} once the game has bootstrapped. */
     private static void staged(String api, Check entry, Check later) {
         if (skippedByRequest(api)) {
             RESULTS.put(api, "SKIPPED requested with -Dnows.fixture.skip");
@@ -511,7 +498,6 @@ public final class ConsumerFixture implements ModInitializer {
         });
     }
 
-    /** Diagnostic only: lets a baseline run keep going past a call that is known to crash the game. */
     private static boolean skippedByRequest(String api) {
         String requested = System.getProperty("nows.fixture.skip", "");
         return List.of(requested.split(",")).contains(api);
@@ -549,7 +535,6 @@ public final class ConsumerFixture implements ModInitializer {
         return false;
     }
 
-    /** Exception type, message and the first frames inside Nows or Minecraft, so a failure can be located. */
     private static String describe(Throwable failure) {
         StringBuilder text = new StringBuilder(failure.getClass().getName()).append(": ").append(failure.getMessage());
         int frames = 0;

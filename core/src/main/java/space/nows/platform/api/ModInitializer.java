@@ -16,7 +16,6 @@
 
 package space.nows.platform.api;
 
-/** Stable main entrypoint contract for a Nows mod. */
 @FunctionalInterface
 public interface ModInitializer {
     void onInitialize(NowsContext context) throws Exception;

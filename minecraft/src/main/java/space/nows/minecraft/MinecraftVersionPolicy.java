@@ -24,7 +24,6 @@ import java.util.Properties;
 
 import space.nows.platform.api.NowsSide;
 
-/** Version-specific Minecraft launch policy loaded from mc/<minecraft-version>. */
 public record MinecraftVersionPolicy(
         String minecraftVersion,
         String clientMainClass,

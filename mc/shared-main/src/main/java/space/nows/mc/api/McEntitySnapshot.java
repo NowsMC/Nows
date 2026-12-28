@@ -18,7 +18,6 @@ package space.nows.mc.api;
 
 import java.util.UUID;
 
-/** Stable snapshot of common entity facts exposed to generated code. */
 public record McEntitySnapshot(
         UUID id,
         String typeId,

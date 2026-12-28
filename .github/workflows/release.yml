@@ -140,9 +140,6 @@ jobs:
           MAVEN_DEST="b2:${B2_BUCKET}/${B2_MAVEN_PREFIX}"
           RELEASE_DEST="b2:${B2_BUCKET}/${B2_RELEASE_PREFIX}/${VERSION}"
 
-          # The B2 Maven repository root is nows-space-files/maven.
-          # Therefore the Maven group directory is stored at maven/space/...
-          # Native B2 copy is non-destructive; it never prunes existing objects.
           RCLONE_FLAGS=(--checksum --transfers 8 --checkers 16 --stats 30s)
           if [[ "${DRY_RUN}" == "true" ]]; then
             RCLONE_FLAGS+=(--dry-run --verbose)

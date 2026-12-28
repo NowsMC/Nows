@@ -61,7 +61,6 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** Version-backed helpers for common Minecraft registries. */
 public interface RegistryApi {
     Identifier id(String id);
 
@@ -164,7 +163,6 @@ public interface RegistryApi {
         return itemStack(stack.toSpec());
     }
 
-
     BlockEntry registerBlockWithItem(
             String id,
             Function<BlockBehaviour.Properties, BlockBehaviour.Properties> blockConfigure,
@@ -263,7 +261,6 @@ public interface RegistryApi {
     default Block getBlock(String id) {
         return block(id).orElseThrow(() -> new IllegalArgumentException("Unknown Minecraft block: " + id));
     }
-
 
     Optional<EntityType<?>> entityType(String id);
 

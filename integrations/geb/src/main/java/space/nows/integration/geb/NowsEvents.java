@@ -23,7 +23,6 @@ import foo.zaaarf.geb.api.IListener;
 
 import java.util.Objects;
 
-/** Small Nows-facing facade over GEB's event bus. */
 public final class NowsEvents {
     private final GEB bus;
 

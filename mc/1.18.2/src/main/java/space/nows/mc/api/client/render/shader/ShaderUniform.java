@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.client.render.shader;
 
-/** Nows-owned wrapper around a shader uniform. */
 public interface ShaderUniform {
     String name();
 

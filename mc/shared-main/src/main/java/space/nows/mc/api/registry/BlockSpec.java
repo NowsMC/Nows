@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable Nows block registration data, translated by each Minecraft adapter. */
 public final class BlockSpec {
     private final String id;
     private final BlockMaterial material;

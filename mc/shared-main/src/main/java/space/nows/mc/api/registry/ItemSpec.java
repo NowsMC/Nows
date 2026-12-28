@@ -20,7 +20,6 @@ import space.nows.mc.api.McId;
 
 import java.util.Objects;
 
-/** Stable Nows item registration data, translated by each Minecraft adapter. */
 public final class ItemSpec {
     private final String id;
     private final int maxStackSize;

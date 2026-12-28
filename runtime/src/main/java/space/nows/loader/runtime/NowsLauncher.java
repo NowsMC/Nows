@@ -192,8 +192,7 @@ public final class NowsLauncher {
                     events.post(new NowsMinecraftStartingEvent(
                             context, minecraftMainClass, launch.minecraftArguments().size()));
                 };
-                // Minecraft 1.17 and newer reject registry access until Bootstrap has run and freeze the
-                // registries right after it. The adapter runs entrypoints inside that window.
+
                 boolean deferred = runtimeSide == NowsSide.CLIENT && deferEntrypoints(gameLoader, () -> {
                     try {
                         beforeMinecraftMain.run();
@@ -220,8 +219,7 @@ public final class NowsLauncher {
     }
 
     private static void configureSharedPackages(NowsClassLoader loader) {
-        // Parent owns stable loader/integration APIs and Minecraft-owned common libraries.
-        // Version-specific Minecraft adapters stay child-first with the game classes they reference.
+
         List<String> childFirstPrefixes = List.of("space.nows.mc.");
         List<String> childOnlyPrefixes = List.of("net.minecraft.");
         List<String> prefixes = List.of(

@@ -23,7 +23,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Objects;
 
-/** One positioned recipe-display slot. Ingredient is used for JEI-style cycling inputs. */
 public record RecipeViewerSlot(
         RecipeViewerRole role,
         int x,

@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.client.render.shader;
 
-/** Nows-owned wrapper around Minecraft's core shader program object. */
 public interface ManagedShaderProgram extends AutoCloseable {
     String id();
 

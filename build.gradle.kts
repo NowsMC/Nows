@@ -231,8 +231,6 @@ allprojects {
         mavenCentral()
         maven("https://repo.spongepowered.org/repository/maven-public/")
 
-        // Prefer the public JitPack KDL4J artifact. GitHub Packages remains configured
-        // after it for release environments that still need to resolve legacy coordinates.
         maven {
             name = "JitPack"
             url = uri("https://jitpack.io")
@@ -336,7 +334,6 @@ subprojects {
         }
     }
 }
-
 
 tasks.register("dist") {
     group = "nows"

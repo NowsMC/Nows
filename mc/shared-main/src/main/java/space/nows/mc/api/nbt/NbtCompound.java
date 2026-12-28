@@ -19,7 +19,6 @@ package space.nows.mc.api.nbt;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Stable compound NBT data that can be translated to a version-specific Minecraft CompoundTag. */
 public final class NbtCompound {
     private final Map<String, NbtValue> values = new LinkedHashMap<>();
 

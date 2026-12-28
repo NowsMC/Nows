@@ -23,10 +23,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import space.nows.mc.internal.ClientHooks;
 
-/**
- * Opens the window in which mods can use the registries: after createContents populated the vanilla content
- * and before freeze makes the registries read only.
- */
 @Mixin(value = BuiltInRegistries.class, remap = false)
 public abstract class BuiltInRegistriesMixin {
     @Inject(method = "freeze", at = @At("HEAD"), remap = false)

@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Nows-owned Mixin blackboard. Keys are namespaced by their resolved string value. */
 public final class NowsMixinPropertyService implements IGlobalPropertyService {
     private final Map<IPropertyKey, Object> values = new ConcurrentHashMap<>();
 

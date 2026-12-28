@@ -44,7 +44,6 @@ public enum NbtApiImpl implements NbtApi {
         return new ListTag();
     }
 
-
     public CompoundTag compound(NbtCompound value) {
         CompoundTag tag = compound();
         for (var entry : value.values().entrySet()) {
@@ -53,7 +52,6 @@ public enum NbtApiImpl implements NbtApi {
         return tag;
     }
 
-
     public ListTag list(NbtList value) {
         ListTag tag = list();
         for (NbtValue child : value.values()) {
@@ -61,7 +59,6 @@ public enum NbtApiImpl implements NbtApi {
         }
         return tag;
     }
-
 
     public Tag tag(NbtValue value) {
         if (value == null) {

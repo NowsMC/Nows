@@ -24,7 +24,6 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Properties;
 
-/** Small per-mod config file helper backed by the game directory. */
 public final class NowsConfigFiles {
     private final Path directory;
 

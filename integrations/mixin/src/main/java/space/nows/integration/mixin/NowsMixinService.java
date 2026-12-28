@@ -47,7 +47,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Connects SpongePowered Mixin directly to NowsClassLoader; no javaagent is involved. */
 public final class NowsMixinService implements IMixinService, IClassProvider, IClassBytecodeProvider,
         ITransformerProvider, IClassTracker {
 

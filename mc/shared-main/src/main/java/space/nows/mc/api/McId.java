@@ -18,7 +18,6 @@ package space.nows.mc.api;
 
 import java.util.Objects;
 
-/** Stable namespaced identifier independent of Minecraft's Identifier/ResourceLocation classes. */
 public record McId(String namespace, String path) {
     public McId {
         namespace = requireNamespace(namespace);

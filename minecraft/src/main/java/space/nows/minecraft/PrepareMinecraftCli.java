@@ -22,7 +22,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.jar.JarFile;
 import java.util.logging.Logger;
 
-/** Minimal bootstrap used only by this monorepo's build/example. */
 public final class PrepareMinecraftCli {
     private static final Logger LOG = Logger.getLogger(PrepareMinecraftCli.class.getName());
 

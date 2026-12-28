@@ -18,7 +18,6 @@ package space.nows.mc.api.command;
 
 import java.util.Objects;
 
-/** Stable command argument declaration for generated commands. */
 public record CommandArgumentSpec(String name, Type type, boolean optional) {
     public CommandArgumentSpec {
         Objects.requireNonNull(name, "name");

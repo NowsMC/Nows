@@ -57,7 +57,6 @@ public final class CommandApiImpl implements CommandApi {
         registrations.add(registration);
     }
 
-
     public void register(CommandSpec spec) {
         register(dispatcher -> dispatcher.register(build(spec)));
     }
@@ -72,8 +71,7 @@ public final class CommandApiImpl implements CommandApi {
         if (arguments.stream().allMatch(CommandArgumentSpec::optional)) {
             root.executes(run);
         }
-        // Chain the arguments from the last to the first. A node can run the command when every argument
-        // after it is optional.
+
         ArgumentBuilder<CommandSourceStack, ?> tail = null;
         for (int index = arguments.size() - 1; index >= 0; index--) {
             CommandArgumentSpec argument = arguments.get(index);

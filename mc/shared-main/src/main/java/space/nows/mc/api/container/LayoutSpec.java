@@ -21,7 +21,6 @@ import space.nows.mc.api.registry.ItemSpec;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Stable container layout for workstation and inventory-backed blocks. */
 public final class LayoutSpec {
     private final String id;
     private final String blockId;

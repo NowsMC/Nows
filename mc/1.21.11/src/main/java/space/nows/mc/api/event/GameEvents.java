@@ -35,7 +35,6 @@ public interface GameEvents {
         clientTick(() -> listener.accept(new ClientTickContext(Optional.empty())));
     }
 
-
     void serverTick(Consumer<MinecraftServer> listener);
 
     default void serverTick(Runnable listener) {
@@ -45,7 +44,6 @@ public interface GameEvents {
     default void stableServerTick(Consumer<ServerTickContext> listener) {
         serverTick(() -> listener.accept(new ServerTickContext(0, 0, 0L)));
     }
-
 
     void serverLevelTick(BiConsumer<MinecraftServer, ServerLevel> listener);
 

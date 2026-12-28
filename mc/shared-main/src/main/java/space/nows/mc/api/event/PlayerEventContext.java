@@ -19,5 +19,4 @@ package space.nows.mc.api.event;
 import space.nows.mc.api.McWorldSnapshot;
 import space.nows.mc.api.client.player.PlayerSnapshot;
 
-/** Stable player event context. */
 public record PlayerEventContext(PlayerSnapshot player, McWorldSnapshot world) {}

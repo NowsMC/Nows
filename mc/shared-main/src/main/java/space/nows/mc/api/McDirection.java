@@ -16,7 +16,6 @@
 
 package space.nows.mc.api;
 
-/** Stable six-way block/entity direction. */
 public enum McDirection {
     DOWN(0, -1, 0, Axis.Y),
     UP(0, 1, 0, Axis.Y),

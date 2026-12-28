@@ -18,7 +18,6 @@ package space.nows.mc.api.text;
 
 import java.util.Arrays;
 
-/** Stable text description translated to Minecraft Component by each adapter. */
 public final class McText {
     public enum Type {
         LITERAL,

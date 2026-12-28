@@ -18,7 +18,6 @@ package space.nows.mc.api.container;
 
 import java.util.Objects;
 
-/** Stable container slot description with screen coordinates. */
 public record SlotSpec(
         int index,
         int x,

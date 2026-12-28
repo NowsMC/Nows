@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable food item facts translated by each Minecraft adapter. */
 public final class FoodSpec {
     private final int nutrition;
     private final float saturationModifier;

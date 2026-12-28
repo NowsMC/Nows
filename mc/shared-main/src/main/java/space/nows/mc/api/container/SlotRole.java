@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.container;
 
-/** Stable role for a slot in a container or recipe display. */
 public enum SlotRole {
     INPUT,
     FUEL,

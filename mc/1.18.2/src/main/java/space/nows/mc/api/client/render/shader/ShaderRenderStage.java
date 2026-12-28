@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.client.render.shader;
 
-/** Nows-owned render stage identifiers for shader macros and render routing. */
 public enum ShaderRenderStage {
     NONE,
     SKY,

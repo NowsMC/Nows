@@ -16,7 +16,6 @@
 
 package space.nows.mc.api;
 
-/** Stable integer block position. */
 public record McBlockPos(int x, int y, int z) {
     public static McBlockPos of(int x, int y, int z) {
         return new McBlockPos(x, y, z);

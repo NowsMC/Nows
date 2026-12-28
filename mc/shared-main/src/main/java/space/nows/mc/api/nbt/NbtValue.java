@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.nbt;
 
-/** Stable NBT value wrapper translated by each Minecraft adapter. */
 public record NbtValue(Type type, Object value) {
     public enum Type {
         END,

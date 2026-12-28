@@ -20,7 +20,6 @@ import space.nows.mc.api.nbt.NbtCompound;
 
 import java.util.Objects;
 
-/** Stable item stack description with optional Nows-owned data payload. */
 public record McItemStack(String itemId, int count, NbtCompound data) {
     public McItemStack {
         ItemSpec.requireId(itemId);

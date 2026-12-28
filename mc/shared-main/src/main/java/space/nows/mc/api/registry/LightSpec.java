@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable block lighting facts. */
 public record LightSpec(int emission, boolean blocksLight) {
     public LightSpec {
         if (emission < 0 || emission > 15) {

@@ -51,7 +51,6 @@ public interface PlayerApi {
         return vector(velocity());
     }
 
-
     float health();
 
     float maxHealth();

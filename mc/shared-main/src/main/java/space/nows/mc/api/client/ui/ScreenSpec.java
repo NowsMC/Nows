@@ -23,7 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Stable texture-backed screen description for a container UI. */
 public final class ScreenSpec {
     private final String layoutId;
     private final McText title;

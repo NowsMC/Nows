@@ -36,7 +36,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Mod-facing networking registry and transport facade. */
 public final class NowsNetworking {
     private static final Logger LOG = NowsLog.get(NowsNetworking.class);
 
@@ -128,7 +127,6 @@ public final class NowsNetworking {
         return canSend(NetworkChannelId.of(id), direction);
     }
 
-    /** Returns {@code false} for every channel until an adapter installs a {@link NetworkTransport}, see {@link #send}. */
     public boolean canSend(NetworkChannelId id, NetworkDirection direction) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(direction, "direction");
@@ -166,16 +164,6 @@ public final class NowsNetworking {
         return send(NetworkChannelId.of(id), direction, NetworkPayload.of(payload));
     }
 
-    /**
-     * Sends a payload over the game connection.
-     *
-     * <p>No Minecraft adapter installs a {@link NetworkTransport} yet, so on every supported version this does not
-     * deliver anything: it returns {@code false} and logs a warning the first time per channel and direction. Check the
-     * result. Receiving and handler dispatch ({@link #receive(NetworkChannelId, NetworkDirection, NetworkPayload)})
-     * work without a transport.</p>
-     *
-     * @return {@code true} only when a transport accepted the payload
-     */
     public boolean send(NetworkChannelId id, NetworkDirection direction, NetworkPayload payload) throws Exception {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(direction, "direction");

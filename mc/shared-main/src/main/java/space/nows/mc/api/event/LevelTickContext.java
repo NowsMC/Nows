@@ -18,5 +18,4 @@ package space.nows.mc.api.event;
 
 import space.nows.mc.api.McWorldSnapshot;
 
-/** Stable level tick context for generated world procedures. */
 public record LevelTickContext(McWorldSnapshot world, int playerCount) {}

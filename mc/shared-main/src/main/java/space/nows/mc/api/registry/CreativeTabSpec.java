@@ -21,7 +21,6 @@ import space.nows.mc.api.text.McText;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Stable creative-tab declaration for generated content code. */
 public final class CreativeTabSpec {
     private final String id;
     private final McText title;

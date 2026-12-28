@@ -5,7 +5,6 @@ import space.nows.integration.geb.NowsLifecycleListener;
 import space.nows.integration.geb.event.NowsMinecraftStartingEvent;
 import space.nows.integration.geb.event.NowsRegisterEvent;
 
-/** Declared in nows.mod.kdl, so the loader instantiates it and registers it before entrypoints run. */
 public final class FixtureListener implements NowsLifecycleListener {
     static volatile boolean bootstrapReady;
     static volatile boolean register;

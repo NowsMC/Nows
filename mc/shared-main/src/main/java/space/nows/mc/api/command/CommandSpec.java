@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 
-/** Stable simple command registration translated to Brigadier by each Minecraft adapter. */
 public final class CommandSpec {
     private final String literal;
     private final Runnable executor;

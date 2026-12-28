@@ -31,7 +31,6 @@ import space.nows.mc.api.recipe.IngredientSpec;
 import space.nows.mc.api.recipe.RecipeSpec;
 import space.nows.mc.api.registry.TagSpec;
 
-/** Small generated-data writer for recipes, tags and other JSON assets. */
 public interface DataGen {
     Moshi moshi();
 
@@ -45,7 +44,7 @@ public interface DataGen {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     default void writeJson(String relativePath, Object value) throws IOException {
-        // The Object adapter resolves the runtime type but maps concrete collections such as LinkedHashMap to Map.
+
         writeJson(relativePath, moshi().adapter(Object.class), value);
     }
 
@@ -137,7 +136,6 @@ public interface DataGen {
         return count == 1 ? ordered("item", itemId) : ordered("item", itemId, "count", count);
     }
 
-    // From Minecraft 1.21.2 an ingredient is an item id, a #tag id, or an array of item ids.
     private static Object ingredientValue(IngredientSpec ingredient) {
         if (ingredient.tagId() != null) {
             return "#" + ingredient.tagId();
@@ -148,7 +146,6 @@ public interface DataGen {
         return List.copyOf(ingredient.itemIds());
     }
 
-    // From Minecraft 1.20.5 every recipe result is an item stack object that names its item with "id".
     private static Object resultValue(String itemId, int count) {
         return count == 1 ? ordered("id", itemId) : ordered("id", itemId, "count", count);
     }
@@ -161,7 +158,6 @@ public interface DataGen {
         json.put("result", resultValue(itemId, count));
     }
 
-    /** Insertion ordered map, because Map.of iterates in a different order on every JVM run. */
     private static Map<String, Object> ordered(Object... keysAndValues) {
         Map<String, Object> map = new LinkedHashMap<>();
         for (int index = 0; index < keysAndValues.length; index += 2) {

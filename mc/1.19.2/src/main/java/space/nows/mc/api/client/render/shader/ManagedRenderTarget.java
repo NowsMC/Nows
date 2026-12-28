@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.client.render.shader;
 
-/** Nows-owned wrapper around a version-specific framebuffer/render target. */
 public interface ManagedRenderTarget extends AutoCloseable {
     int width();
 

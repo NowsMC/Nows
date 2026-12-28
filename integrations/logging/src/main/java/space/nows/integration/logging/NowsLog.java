@@ -21,7 +21,6 @@ import reactor.util.Loggers;
 
 import java.util.Objects;
 
-/** Logging policy for Nows integrations over Minecraft's existing SLF4J -> Log4j2 backend. */
 public final class NowsLog {
     public static final String BACKEND_PROPERTY = "nows.logging.backend";
 
@@ -74,7 +73,6 @@ public final class NowsLog {
         }
     }
 
-    // SLF4J is preferred. Minecraft before 1.17 has no SLF4J binding but always has Log4j 2.
     private static void useSlf4jOrLog4j2() {
         try {
             Loggers.useSl4jLoggers();
@@ -85,7 +83,7 @@ public final class NowsLog {
     }
 
     private static void useLog4j2() {
-        // Fails with a LinkageError when the Log4j 2 API is missing, before the factory is replaced.
+
         new Log4j2Logger(NowsLog.class.getName());
         Loggers.useCustomLoggers(Log4j2Logger::new);
     }

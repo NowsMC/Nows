@@ -18,7 +18,6 @@ package space.nows.integration.network;
 
 import space.nows.platform.api.NowsSide;
 
-/** Packet direction from the physical side that sends the packet. */
 public enum NetworkDirection {
     CLIENTBOUND,
     SERVERBOUND;

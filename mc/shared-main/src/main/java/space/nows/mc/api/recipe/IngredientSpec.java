@@ -20,7 +20,6 @@ import space.nows.mc.api.registry.ItemSpec;
 
 import java.util.List;
 
-/** Stable recipe ingredient described by item ids or a tag id. */
 public record IngredientSpec(List<String> itemIds, String tagId) {
     public IngredientSpec {
         itemIds = itemIds == null ? List.of() : List.copyOf(itemIds);

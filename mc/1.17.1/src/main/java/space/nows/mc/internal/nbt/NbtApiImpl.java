@@ -44,7 +44,6 @@ public enum NbtApiImpl implements NbtApi {
         return new ListTag();
     }
 
-
     public CompoundTag compound(NbtCompound value) {
         CompoundTag tag = compound();
         for (var entry : value.values().entrySet()) {
@@ -53,7 +52,6 @@ public enum NbtApiImpl implements NbtApi {
         return tag;
     }
 
-
     public ListTag list(NbtList value) {
         ListTag tag = list();
         for (NbtValue child : value.values()) {
@@ -61,7 +59,6 @@ public enum NbtApiImpl implements NbtApi {
         }
         return tag;
     }
-
 
     public Tag tag(NbtValue value) {
         if (value == null) {
@@ -217,7 +214,7 @@ public enum NbtApiImpl implements NbtApi {
 
     @Override
     public ListTag getList(CompoundTag tag, String key) {
-        // getList(key, END) only matches empty lists, so read the stored tag and check its type instead.
+
         return tag.get(key) instanceof ListTag stored ? stored : list();
     }
 

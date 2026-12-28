@@ -228,7 +228,6 @@ public final class RegistryApiImpl implements RegistryApi {
         return new BlockEntry(block, registerBlockItem(itemSpec.id(), block, properties -> applyItemSpec(properties, itemSpec)));
     }
 
-
     public ItemStack itemStack(ItemStackSpec spec) {
         return new ItemStack(getItem(spec.itemId()), spec.count());
     }

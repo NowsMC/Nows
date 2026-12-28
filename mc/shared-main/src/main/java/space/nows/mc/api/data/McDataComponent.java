@@ -19,7 +19,6 @@ package space.nows.mc.api.data;
 import space.nows.mc.api.nbt.NbtValue;
 import space.nows.mc.api.registry.ItemSpec;
 
-/** Stable named data value that adapters can map to NBT or modern data components. */
 public record McDataComponent(String id, NbtValue value) {
     public McDataComponent {
         ItemSpec.requireId(id);

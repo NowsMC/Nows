@@ -23,7 +23,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Small version constraint matcher for loader metadata. */
 public final class ModVersionConstraint {
     private static final Pattern TOKEN_PATTERN = Pattern.compile("\\d+|[a-z]+");
 

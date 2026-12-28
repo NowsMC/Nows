@@ -23,7 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Stable custom recipe shape for cooking and workstation mods. */
 public final class WorkstationRecipeSpec {
     private final String id;
     private final String typeId;

@@ -18,7 +18,6 @@ package space.nows.platform.api;
 
 import java.util.Locale;
 
-/** Physical runtime side for loader and mod metadata. */
 public enum NowsSide {
     CLIENT,
     SERVER,

@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable client render intent for generated block assets and adapter hooks. */
 public enum BlockRenderType {
     SOLID,
     CUTOUT,

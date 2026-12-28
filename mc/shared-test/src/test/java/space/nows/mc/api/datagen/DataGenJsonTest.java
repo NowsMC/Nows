@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 class DataGenJsonTest {
     @Test
     void generatedJsonObjectsKeepInsertionOrder() {
-        // Map.of iterates in a different order on every JVM run, which would reorder keys in generated files.
+
         assertInstanceOf(LinkedHashMap.class, DataGen.stackJson("my_mod:widget", 2));
         assertInstanceOf(LinkedHashMap.class, DataGen.ingredientJson(IngredientSpec.item("minecraft:stone")));
         assertInstanceOf(LinkedHashMap.class, DataGen.ingredientJson(IngredientSpec.tag("minecraft:planks")));

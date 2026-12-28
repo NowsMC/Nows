@@ -24,7 +24,6 @@ import space.nows.mc.api.datapack.PackTarget;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Version-backed datapack and resource-pack source registry. */
 public interface DataPacks {
     Path gameDirectory();
 
@@ -40,20 +39,17 @@ public interface DataPacks {
         return modPackDirectory(modId).resolve("data").resolve(modId);
     }
 
-
     void registerSource(PackType type, RepositorySource source);
 
     default void registerSource(PackTarget target, Object source) {
         registerSource(packType(target), (RepositorySource) source);
     }
 
-
     List<RepositorySource> sources(PackType type);
 
     default List<Object> sources(PackTarget target) {
         return List.copyOf(sources(packType(target)));
     }
-
 
     PackRepository repository(PackType type);
 

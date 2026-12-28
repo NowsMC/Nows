@@ -20,7 +20,6 @@ import space.nows.mc.api.client.player.PlayerSnapshot;
 
 import java.util.Optional;
 
-/** Stable client tick context for generated client procedures. */
 public record ClientTickContext(Optional<PlayerSnapshot> player) {
     public ClientTickContext {
         player = player == null ? Optional.empty() : player;

@@ -64,7 +64,6 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** Version-backed helpers for common Minecraft registries. */
 public interface RegistryApi {
     ResourceLocation id(String id);
 
@@ -166,7 +165,6 @@ public interface RegistryApi {
     default ItemStack itemStack(McItemStack stack) {
         return itemStack(stack.toSpec());
     }
-
 
     BlockEntry registerBlockWithItem(
             String id,

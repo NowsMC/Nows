@@ -19,7 +19,6 @@ package space.nows.integration.geb.event;
 import foo.zaaarf.geb.api.IEvent;
 import space.nows.platform.api.NowsContext;
 
-/** Fired just before control is handed to Minecraft's main class. */
 public record NowsMinecraftStartingEvent(
         NowsContext context,
         String mainClassName,

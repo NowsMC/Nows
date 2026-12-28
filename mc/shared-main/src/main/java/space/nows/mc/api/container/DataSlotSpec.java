@@ -18,7 +18,6 @@ package space.nows.mc.api.container;
 
 import space.nows.mc.api.registry.ItemSpec;
 
-/** Stable synced integer data slot used by a container layout. */
 public record DataSlotSpec(String name, int index) {
     public DataSlotSpec {
         name = ItemSpec.requireId(name);

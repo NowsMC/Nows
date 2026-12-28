@@ -20,7 +20,6 @@ import space.nows.platform.api.NowsSide;
 
 import java.util.Objects;
 
-/** Context supplied to packet handlers. */
 public record NetworkPacketContext(
         NowsSide runtimeSide,
         NetworkDirection direction,

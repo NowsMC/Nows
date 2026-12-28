@@ -23,10 +23,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import space.nows.mc.internal.ClientHooks;
 
-/**
- * Opens the window in which mods can use the registries: after the vanilla content exists and right before
- * Bootstrap freezes the built-in registries.
- */
 @Mixin(value = Bootstrap.class, remap = false)
 public abstract class BootstrapMixin {
     @Inject(

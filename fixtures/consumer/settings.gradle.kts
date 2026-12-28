@@ -9,7 +9,6 @@ pluginManagement {
 
 rootProject.name = "nows_consumer_fixture"
 
-// Resolve the Nows artifacts that the plugin adds by coordinate from the working tree, without publishing.
 includeBuild("../..") {
     dependencySubstitution {
         val nowsVersion = providers.gradleProperty("nows_version").get()
@@ -21,8 +20,6 @@ includeBuild("../..") {
         substituteNows("space.nows.modded", "minecraft", ":minecraft")
         substituteNows("space.nows.modded", "runtime", ":runtime")
 
-        // The separately released Gradle plugin still uses these legacy coordinates
-        // until its independent release is updated to the 12.x Maven catalog.
         substituteNows("space.nows", "nows-core", ":core")
         substituteNows("space.nows", "nows-minecraft", ":minecraft")
         substituteNows("space.nows", "nows-runtime", ":runtime")

@@ -18,7 +18,6 @@ package space.nows.mc.api.text;
 
 import net.minecraft.network.chat.Component;
 
-/** Version-backed helpers for Minecraft text components. */
 public interface TextApi {
     default Component component(McText text) {
         return NativeTextBridge.nativeComponent(text, Component.class);

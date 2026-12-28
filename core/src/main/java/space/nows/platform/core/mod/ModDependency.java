@@ -16,7 +16,6 @@
 
 package space.nows.platform.core.mod;
 
-/** Format-neutral dependency declaration from mod metadata. */
 public record ModDependency(
         String kind,
         String id,

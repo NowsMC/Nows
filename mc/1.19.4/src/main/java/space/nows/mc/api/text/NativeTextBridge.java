@@ -18,7 +18,6 @@ package space.nows.mc.api.text;
 
 import net.minecraft.network.chat.Component;
 
-/** Converts stable Nows text values to this adapter's native component type. */
 public final class NativeTextBridge {
     private NativeTextBridge() {
     }

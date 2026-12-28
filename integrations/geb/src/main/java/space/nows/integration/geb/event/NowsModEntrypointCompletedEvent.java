@@ -20,7 +20,6 @@ import foo.zaaarf.geb.api.IEvent;
 import space.nows.platform.api.NowsContext;
 import space.nows.platform.core.mod.ModContainer;
 
-/** Fired immediately after one mod entrypoint has completed. */
 public record NowsModEntrypointCompletedEvent(
         NowsContext context,
         ModContainer mod,

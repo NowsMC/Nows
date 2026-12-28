@@ -37,7 +37,6 @@ public interface ConfigUi {
         return screen(parent, McText.literal(title));
     }
 
-
     void register(String modId, ConfigScreenFactory factory);
 
     Optional<Screen> create(String modId, Screen parent);

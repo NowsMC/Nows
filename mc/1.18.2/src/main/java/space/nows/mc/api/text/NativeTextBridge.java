@@ -21,7 +21,6 @@ import net.minecraft.network.chat.KeybindComponent;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
 
-/** Converts stable Nows text values to this adapter's native component type. */
 public final class NativeTextBridge {
     private NativeTextBridge() {
     }

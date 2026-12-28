@@ -161,7 +161,7 @@ public final class ModPackSource implements RepositorySource {
                 return codeSource;
             }
         } catch (Exception e) {
-            // Fall through to the classpath resource lookup used by dev runs.
+
         }
         try {
             URL resource = ModPackSource.class.getClassLoader()

@@ -25,10 +25,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Format-neutral mod descriptor. The core owns common mod identity and lookup
- * data while keeping loader features as generic declarations.
- */
 public record ModDescriptor(
         String id,
         String name,

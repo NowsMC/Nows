@@ -30,7 +30,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-/** Stable runtime context. Optional functionality lives in {@link NowsServices}. */
 public record NowsContext(
         String minecraftVersion,
         NowsSide side,

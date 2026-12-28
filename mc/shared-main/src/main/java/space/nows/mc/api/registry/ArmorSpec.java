@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.registry;
 
-/** Stable armor item facts translated by each Minecraft adapter. */
 public record ArmorSpec(ArmorMaterial material, EquipmentSlot slot) {
     public ArmorSpec {
         if (material == null) {

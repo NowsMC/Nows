@@ -36,11 +36,9 @@ public final class ConfigUiImpl implements ConfigUi {
         return new ConfigScreenBuilder(parent, title, spec -> new SimpleConfigScreen(spec.parent(), spec));
     }
 
-
     public ConfigScreenBuilder screen(Screen parent, McText title) {
         return screen(parent, component(title));
     }
-
 
     public ConfigScreenBuilder screen(McText title) {
         return screen(null, title);

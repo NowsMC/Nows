@@ -16,7 +16,6 @@
 
 package space.nows.mc.api;
 
-/** Stable snapshot of common world facts exposed to generated code. */
 public record McWorldSnapshot(String dimensionId, boolean clientSide, long gameTime, long dayTime) {
     public static McWorldSnapshot unknown() {
         return new McWorldSnapshot("minecraft:overworld", false, 0L, 0L);

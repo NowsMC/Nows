@@ -16,7 +16,6 @@
 
 package space.nows.mc.api.container;
 
-/** Stable placement rule for a container slot. */
 public enum SlotRule {
     ANY,
     FUEL,
